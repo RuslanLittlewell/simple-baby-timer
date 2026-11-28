@@ -10,22 +10,30 @@ import {
   liveActivityKey,
   planLiveActivityReconciliation,
 } from '@/lib/live-activity-lifecycle';
+import {
+  hasLiveActivity,
+  type LiveActivitySlot,
+  type LiveTrack,
+} from '@/lib/live-tracks';
 import { type ActivityKind } from '@/lib/notifications';
 
 const STORAGE_KEY = 'babytimer.live-activities.v2';
 
+// Night waking never starts a Live Activity (see hasLiveActivity); its entries only complete the maps.
 const ICONS: Record<ActivityKind, string> = {
   settling: 'la-settling', sleep: 'la-sleep', feeding: 'la-feed', awake: 'la-awake',
+  nightWaking: 'la-awake',
 };
 const TINTS: Record<ActivityKind, string> = {
   settling: ACTIVITY_ACCENT.dark.settling,
   sleep: ACTIVITY_ACCENT.dark.sleep,
   feeding: ACTIVITY_ACCENT.dark.feed,
   awake: ACTIVITY_ACCENT.dark.awake,
+  nightWaking: ACTIVITY_ACCENT.dark.nightWaking,
 };
 
 export const liveActivitySupported = Platform.OS === 'ios' && !isRunningInExpoGo();
-export type LiveSlot = 'session' | 'feeding';
+export type LiveSlot = LiveActivitySlot;
 
 type Labels = { title: string; subtitle?: string };
 export type DesiredLiveActivity = {
@@ -182,13 +190,13 @@ export function updateLiveActivityLastFeeding(
 }
 
 export function startLiveActivity(
-  slot: LiveSlot,
+  slot: LiveTrack,
   kind: ActivityKind,
   startedAt: number,
   labels: Labels,
   ownerId = 'current',
 ) {
-  if (!liveActivitySupported) return;
+  if (!liveActivitySupported || !hasLiveActivity(slot)) return;
   void enqueue(() => {
     const key = recordKey(ownerId, slot);
     const current = records[key];
@@ -199,8 +207,8 @@ export function startLiveActivity(
   });
 }
 
-export function stopLiveActivity(slot: LiveSlot, ownerId?: string) {
-  if (!liveActivitySupported) return;
+export function stopLiveActivity(slot: LiveTrack, ownerId?: string) {
+  if (!liveActivitySupported || !hasLiveActivity(slot)) return;
   void enqueue(() => {
     const keys = ownerId
       ? [recordKey(ownerId, slot)]

@@ -92,7 +92,7 @@ create index if not exists child_measurements_child_date
 
 create table if not exists public.live_sessions (
   child_id uuid not null references public.children (id) on delete cascade,
-  track text not null check (track in ('session', 'feeding')),
+  track text not null check (track in ('session', 'feeding', 'nightWaking')),
   kind text not null,
   started_at_ms bigint not null,
   pro_details jsonb,
@@ -102,6 +102,10 @@ create table if not exists public.live_sessions (
 );
 
 alter table public.live_sessions add column if not exists pro_details jsonb;
+alter table public.live_sessions drop constraint if exists live_sessions_track_check;
+alter table public.live_sessions
+  add constraint live_sessions_track_check
+  check (track in ('session', 'feeding', 'nightWaking'));
 
 create table if not exists public.live_activity_devices (
   user_id uuid not null references auth.users (id) on delete cascade,
@@ -393,7 +397,7 @@ create or replace function public.start_trial()
 returns timestamptz
 language plpgsql security definer set search_path = public as $$
 declare
-  ends_at timestamptz := now() + interval '14 days';
+  ends_at timestamptz := now() + interval '1 month';
   updated timestamptz;
 begin
   insert into profiles (id, trial_ends_at)

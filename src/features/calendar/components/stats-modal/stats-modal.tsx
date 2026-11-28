@@ -7,6 +7,8 @@ import { ThemedText } from '@/components/themed-text';
 import { useActivityColors } from '@/hooks/use-activity-colors';
 import { useTheme } from '@/hooks/use-theme';
 import { WEEKDAYS_I18N } from '@/i18n';
+import { selectActiveChildProAccess } from '@/lib/pro-access';
+import { type SleepReport } from '@/lib/sleep-report';
 import { loadChildHistoryRange } from '@/lib/sync';
 import { useAppStore, useT } from '@/state/app-state';
 
@@ -18,16 +20,26 @@ import { VerticalZoom } from '../vertical-zoom';
 import {
   averageOf,
   buildDayPoints,
+  buildWeekSleepReport,
   formatPeriodLabel,
   HOUR,
   periodOf,
   previousPeriodOf,
   shiftCursor,
+  sleepReportRange,
   TABS,
   type DayPoint,
   type StatsTab,
 } from './helpers';
+import { SleepReportSection } from './sleep-report-section';
 import { styles } from './styles';
+
+/** What the differences in the comparison block are measured against. */
+const COMPARISON_TITLE: Record<StatsTab, string> = {
+  day: 'stats.compareDay',
+  week: 'stats.compareWeek',
+  month: 'stats.compareMonth',
+};
 
 interface StatsModalProps {
   visible: boolean;
@@ -43,6 +55,12 @@ export function StatsModal({ visible, onClose }: StatsModalProps) {
   const children = useAppStore((state) => state.children);
   const dataVersion = useAppStore((state) => state.dataVersion);
   const liveSession = useAppStore((state) => state.session);
+  const liveNightWaking = useAppStore((state) => state.nightWaking);
+  const proAccess = useAppStore(selectActiveChildProAccess);
+  const [sleepReport, setSleepReport] = useState<{
+    weekStartMs: number;
+    report: SleepReport;
+  } | null>(null);
   const [tab, setTab] = useState<StatsTab>('day');
   const [cursor, setCursor] = useState(() => new Date());
   const [points, setPoints] = useState<DayPoint[]>([]);
@@ -100,13 +118,14 @@ export function StatsModal({ visible, onClose }: StatsModalProps) {
       ]).catch(() => {});
     }
     return Promise.all([
-      buildDayPoints(startMs, endMs, days, activeChildId, liveSession, now),
+      buildDayPoints(startMs, endMs, days, activeChildId, liveSession, liveNightWaking, now),
       buildDayPoints(
         previousStartMs,
         previousEndMs,
         previousPeriod.days,
         activeChildId,
         liveSession,
+        liveNightWaking,
         now,
       ),
     ]);
@@ -121,6 +140,7 @@ export function StatsModal({ visible, onClose }: StatsModalProps) {
     activeChild?.id,
     activeChild?.remoteId,
     liveSession,
+    liveNightWaking,
   ]);
 
   useEffect(() => {
@@ -137,12 +157,49 @@ export function StatsModal({ visible, onClose }: StatsModalProps) {
     };
   }, [visible, load, dataVersion]);
 
+  // The weekly sleep report is Premium, read a day past each end of the shown week.
+  const reportWanted = visible && tab === 'week' && proAccess;
+  useEffect(() => {
+    if (!reportWanted) return;
+    let alive = true;
+    const { fromMs, toMs } = sleepReportRange(startMs, days);
+    (async () => {
+      if (activeChild?.remoteId) {
+        await loadChildHistoryRange(activeChild.remoteId, activeChild.id, fromMs, toMs).catch(
+          () => {},
+        );
+      }
+      const report = await buildWeekSleepReport(startMs, days, activeChildId);
+      if (alive) setSleepReport({ weekStartMs: startMs, report });
+    })().catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [
+    reportWanted,
+    startMs,
+    days,
+    activeChildId,
+    activeChild?.id,
+    activeChild?.remoteId,
+    dataVersion,
+  ]);
+  // A report still showing the previous week waits for this one instead.
+  const shownSleepReport =
+    sleepReport?.weekStartMs === startMs ? sleepReport.report : null;
+
   const weekdays = WEEKDAYS_I18N[language];
   const periodLabel = formatPeriodLabel(tab, start, endMs, language);
   
   const atLatest = endMs > Date.now();
 
   const dayStats = points[0]?.stats;
+  // Count / total time, e.g. "2 / 35 min".
+  const nightWakingSummary = `${dayStats?.nightWakingCount ?? 0} / ${formatDuration(
+    dayStats?.nightWakingMs ?? 0,
+    t('unit.hours'),
+    t('unit.minutes'),
+  )}`;
   const labels = points.map((point) => {
     const date = new Date(point.dayStartMs);
     return tab === 'week' ? weekdays[(date.getDay() + 6) % 7] : String(date.getDate());
@@ -298,14 +355,14 @@ export function StatsModal({ visible, onClose }: StatsModalProps) {
               <View
                 style={styles.statRow}
                 accessible
-                accessibilityLabel={`${t('kind.nightWaking')}: ${dayStats?.nightWakingCount ?? 0}`}>
+                accessibilityLabel={`${t('kind.nightWaking')}: ${nightWakingSummary}`}>
                 <MaterialCommunityIcons
                   name="power-sleep"
                   size={24}
                   color={accent.nightWaking}
                 />
                 <ThemedText style={styles.statLabel}>{t('kind.nightWaking')}</ThemedText>
-                <ThemedText type="smallBold">{dayStats?.nightWakingCount ?? 0}</ThemedText>
+                <ThemedText type="smallBold">{nightWakingSummary}</ThemedText>
               </View>
               <View style={styles.statRow}>
                 <MaterialCommunityIcons
@@ -384,6 +441,9 @@ export function StatsModal({ visible, onClose }: StatsModalProps) {
             </View>
           )}
           <View style={[styles.comparison, { backgroundColor: theme.backgroundElement }]}>
+            <ThemedText type="small" themeColor="textSecondary" accessibilityRole="header">
+              {t(COMPARISON_TITLE[tab])}
+            </ThemedText>
             {comparisons.map((item) => {
               const positive = item.difference !== null && item.difference > 0;
               const negative = item.difference !== null && item.difference < 0;
@@ -421,6 +481,14 @@ export function StatsModal({ visible, onClose }: StatsModalProps) {
               );
             })}
           </View>
+          {tab === 'week' && proAccess && (
+            <SleepReportSection
+              report={shownSleepReport}
+              weekStartMs={startMs}
+              period={periodLabel}
+              childName={activeChild?.name}
+            />
+          )}
           </ScrollView>
         </View>
       </View>

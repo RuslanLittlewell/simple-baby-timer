@@ -141,7 +141,8 @@ function median(values: number[]): number {
   return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
 }
 
-function sleepBlocks(sessions: RegimeSourceSession[]): SleepBlock[] {
+/** Sleeps merged across short transfers, sorted and non-overlapping. */
+export function sleepBlocks(sessions: RegimeSourceSession[]): SleepBlock[] {
   const sleeps = sessions
     .filter((s) => s.kind === 'sleep' && s.end > s.start && s.end - s.start < MAX_SLEEP_MS)
     .sort((a, b) => a.start - b.start);

@@ -27,6 +27,24 @@ export const styles = StyleSheet.create({
     borderRadius: ACTION_RADIUS,
     borderWidth: 1,
   },
+  nightWakingButtonActive: {
+    borderWidth: 1.5,
+  },
+  nightWakingToggle: {
+    position: "absolute",
+    top: 6,
+    right: 6,
+  },
+  nightWakingIconSlot: {
+    height: 24,
+    justifyContent: "center",
+  },
+  nightWakingElapsed: {
+    fontSize: 14,
+    lineHeight: 18,
+    fontWeight: "700",
+    fontVariant: ["tabular-nums"],
+  },
   nightWakingLabel: {
     fontSize: 11,
     lineHeight: 13,

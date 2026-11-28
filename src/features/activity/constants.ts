@@ -46,7 +46,7 @@ export const EVENTS: EventMeta[] = [
   { id: 'poop', gradKey: 'poop', icon: 'emoticon-poop' },
 ];
 
-export const NIGHT_WAKING_EVENT: EventMeta = {
+export const NIGHT_WAKING: ActivityMeta = {
   id: 'nightWaking',
   gradKey: 'nightWaking',
   icon: 'power-sleep',

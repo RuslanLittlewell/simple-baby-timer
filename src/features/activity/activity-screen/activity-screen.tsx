@@ -45,7 +45,7 @@ import { EventTile } from "../components/event-tile";
 import { ProActivityPanel } from "../components/pro-activity-panel/pro-activity-panel";
 import { StartTimePicker } from "../components/start-time-picker";
 import { StatusCard } from "../components/status-card";
-import { ACTIVITIES, EVENTS, FEEDING, MAIN_ACTIVITIES } from "../constants";
+import { ACTIVITIES, EVENTS, FEEDING, MAIN_ACTIVITIES, NIGHT_WAKING } from "../constants";
 import { styles } from "./styles";
 
 
@@ -59,6 +59,7 @@ export default function ActivityScreen() {
   const router = useRouter();
   const session = useAppStore((state) => state.session);
   const feeding = useAppStore((state) => state.feeding);
+  const nightWaking = useAppStore((state) => state.nightWaking);
   const remoteLive = useAppStore((state) => state.remoteLive);
   const startActivity = useAppStore((state) => state.startActivity);
   const stopActivity = useAppStore((state) => state.stopActivity);
@@ -131,13 +132,23 @@ export default function ActivityScreen() {
     (remoteFeeding
       ? { kind: remoteFeeding.kind, startedAt: remoteFeeding.startedAt }
       : null);
+  const remoteNightWaking = nightWaking
+    ? null
+    : (remoteLive.find(
+        (item) => item.childId === activeChildId && item.track === "nightWaking",
+      ) ?? null);
+  const nightWakingSession =
+    nightWaking ??
+    (remoteNightWaking
+      ? { kind: remoteNightWaking.kind, startedAt: remoteNightWaking.startedAt }
+      : null);
 
   useEffect(() => {
-    if (!mainSession && !feedingSession) return;
+    if (!mainSession && !feedingSession && !nightWakingSession) return;
     setNowTs(Date.now());
     const id = setInterval(() => setNowTs(Date.now()), 1000);
     return () => clearInterval(id);
-  }, [mainSession?.startedAt, feedingSession?.startedAt]);
+  }, [mainSession?.startedAt, feedingSession?.startedAt, nightWakingSession?.startedAt]);
 
   
   
@@ -166,12 +177,16 @@ export default function ActivityScreen() {
     true,
   );
 
-  const primary = mainSession ?? feedingSession;
+  const primary = mainSession ?? feedingSession ?? nightWakingSession;
   const active = primary
-    ? ACTIVITIES.find((a) => a.id === primary.kind)
+    ? [...ACTIVITIES, NIGHT_WAKING].find((a) => a.id === primary.kind)
     : undefined;
   const elapsed = primary ? secondsSince(primary.startedAt) : 0;
   const concurrentFeeding = !!(mainSession && feedingSession);
+  const concurrentNightWaking = !!nightWakingSession && primary !== nightWakingSession;
+  const nightWakingElapsed = nightWakingSession
+    ? secondsSince(nightWakingSession.startedAt)
+    : null;
 
   const childAge = activeChild?.birthday
     ? formatAge(activeChild.birthday, language)
@@ -202,6 +217,13 @@ export default function ActivityScreen() {
     if (feeding) await stopActivity("feeding");
     else if (remoteFeeding) await stopRemoteActivity("feeding");
     else await startActivity("feeding");
+  };
+
+  const handleToggleNightWaking = async () => {
+    if (activitySyncing) return;
+    if (nightWaking) await stopActivity("nightWaking");
+    else if (remoteNightWaking) await stopRemoteActivity("nightWaking");
+    else await startActivity("nightWaking");
   };
 
   const handleToggleSettling = () => handleMainActivity("settling");
@@ -337,6 +359,7 @@ export default function ActivityScreen() {
               elapsed={elapsed}
               startedAt={primary?.startedAt ?? null}
               feedingActive={concurrentFeeding}
+              nightWakingActive={concurrentNightWaking}
             />
 
             <DayStatsRow stats={dayStats} />
@@ -381,6 +404,8 @@ export default function ActivityScreen() {
                   onToggleSettling={handleToggleSettling}
                   onToggleSleep={handleToggleSleep}
                   onToggleAwake={handleToggleAwake}
+                  nightWakingElapsed={nightWakingElapsed}
+                  onToggleNightWaking={handleToggleNightWaking}
                 />
                 </View>
               ) : (

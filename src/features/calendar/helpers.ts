@@ -125,6 +125,8 @@ export interface DayStats {
   diaperCount: number;
   lastDiaperAt: number | null;
   nightWakingCount: number;
+  /** Total length of the night wakings counted in nightWakingCount. */
+  nightWakingMs: number;
 }
 
 export function computeDayStats(
@@ -160,6 +162,12 @@ export function computeDayStats(
     ? sessions.filter((item) => item.kind === "feeding")
     : feedingSessions
   ).map((item) => item.start);
+  const nightWakings = sessions.filter(
+    (item) =>
+      item.kind === "nightWaking" &&
+      item.start >= dayStartMs &&
+      item.start < dayEndMs,
+  );
   if (
     liveFeedingStartedAt !== undefined &&
     (latestAcrossDays ||
@@ -222,11 +230,11 @@ export function computeDayStats(
         )
         .map((item) => item.start)
         .reduce((max, start) => Math.max(max, start), 0) || null,
-    nightWakingCount: sessions.filter(
-      (item) =>
-        item.kind === "nightWaking" &&
-        item.start >= dayStartMs &&
-        item.start < dayEndMs,
-    ).length,
+    nightWakingCount: nightWakings.length,
+    // A waking across midnight belongs whole to the day it started, like its count.
+    nightWakingMs: nightWakings.reduce(
+      (sum, item) => sum + Math.max(0, item.end - item.start),
+      0,
+    ),
   };
 }

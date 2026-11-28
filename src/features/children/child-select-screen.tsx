@@ -9,23 +9,18 @@ import { MobileMenu } from '@/components/mobile-menu';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
-import { useProPaywall } from '@/hooks/use-pro-paywall';
+import { canShareChild, useShareChild, verifyProtectedAction } from '@/hooks/use-share-child';
 import { useTheme } from '@/hooks/use-theme';
 import { MAX_CHILDREN, type Child, type ChildGradientKey } from '@/lib/children';
-import { hasProAccess } from '@/lib/pro-access';
 import { useAppStore, useT } from '@/state/app-state';
 
 import { deleteSessionsForChild } from '@/lib/activity-store';
-import { confirmAccountLoss, verifyAccount } from '@/lib/supabase';
-import { authGeneration } from '@/lib/auth-generation';
 import { leaveChild } from '@/lib/sync';
 
 import { AddChildModal } from './components/add-child-modal/add-child-modal';
 import { ChildCard } from './components/child-card';
 import { EnterCodeModal } from './components/enter-code-modal';
 import { ShareChildModal } from './components/share-child-modal';
-
-type ChildAction = { type: 'share'; childId: string } | { type: 'enterCode' };
 
 export default function ChildSelectScreen() {
   const theme = useTheme();
@@ -36,48 +31,16 @@ export default function ChildSelectScreen() {
   const selectChild = useAppStore((state) => state.selectChild);
   const addChild = useAppStore((state) => state.addChild);
   const updateChild = useAppStore((state) => state.updateChild);
-  const openPaywall = useProPaywall();
+  const { sharingChildId, requestShare, closeShare } = useShareChild();
   const [adding, setAdding] = useState(false);
   const [enteringCode, setEnteringCode] = useState(false);
-  const [sharingChildId, setSharingChildId] = useState<string | null>(null);
   const [editingChildId, setEditingChildId] = useState<string | null>(null);
 
   const sharingChild = children.find((child) => child.id === sharingChildId) ?? null;
   const editingChild = children.find((child) => child.id === editingChildId) ?? null;
 
-  const runAction = (action: ChildAction) => {
-    if (action.type === 'share') setSharingChildId(action.childId);
-    else setEnteringCode(true);
-  };
-
-  
-  
-  const requestPro = (action: ChildAction) =>
-    openPaywall((unlocked) => {
-      if (unlocked) runAction(action);
-    });
-
-  
-  const requestAction = async (action: ChildAction) => {
-    const verificationEpoch = authGeneration.verificationSnapshot();
-    const account = await verifyAccount('protected-action');
-    if (account !== 'ok') {
-      if (
-        await confirmAccountLoss(verificationEpoch, account) &&
-        authGeneration.claimMissingEffects(verificationEpoch)
-      ) {
-        useAppStore.getState().setAuthRequired(true);
-      }
-      return;
-    }
-    if (
-      action.type === 'share' &&
-      !hasProAccess(useAppStore.getState(), action.childId)
-    ) {
-      requestPro(action);
-      return;
-    }
-    runAction(action);
+  const requestEnterCode = async () => {
+    if (await verifyProtectedAction()) setEnteringCode(true);
   };
 
   const pickChild = (child: Child) => {
@@ -139,11 +102,11 @@ export default function ChildSelectScreen() {
                 child={child}
                 isActive={child.id === activeChildId}
                 onPress={() => pickChild(child)}
-                onShare={() => requestAction({ type: 'share', childId: child.id })}
+                onShare={() => void requestShare(child.id)}
                 shareLabel={t('children.share')}
                 onEdit={() => setEditingChildId(child.id)}
                 editLabel={t('children.edit')}
-                canManage={!child.remoteId || child.isOwner === true}
+                canManage={canShareChild(child)}
                 onDelete={() => confirmDelete(child)}
                 deleteLabel={t('editor.delete')}
               />
@@ -161,7 +124,7 @@ export default function ChildSelectScreen() {
                 </Pressable>
                 <Pressable
                   accessibilityLabel={t('children.enterCode')}
-                  onPress={() => requestAction({ type: 'enterCode' })}
+                  onPress={() => void requestEnterCode()}
                   style={({ pressed }) => pressed && styles.pressed}>
                   <ThemedView type="backgroundElement" style={styles.addCard}>
                     <MaterialCommunityIcons name="cloud-plus-outline" size={26} color={theme.text} />
@@ -199,7 +162,7 @@ export default function ChildSelectScreen() {
             router.navigate('/activity');
           }}
         />
-        <ShareChildModal child={sharingChild} onClose={() => setSharingChildId(null)} />
+        <ShareChildModal child={sharingChild} onClose={closeShare} />
       </SafeAreaView>
     </ThemedView>
   );

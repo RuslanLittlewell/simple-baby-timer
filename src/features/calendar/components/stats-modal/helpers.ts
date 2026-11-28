@@ -1,5 +1,6 @@
 import { type LanguageCode, MONTHS_I18N } from "@/i18n";
 import { getSessionsInRange } from "@/lib/activity-store";
+import { buildSleepReport, type SleepReport } from "@/lib/sleep-report";
 import { type Session } from "@/state/app-state";
 
 import { computeDayStats, pad2, type DayStats } from "../../helpers";
@@ -57,9 +58,23 @@ export async function buildDayPoints(
   rangeDays: number,
   activeChildId: string | null,
   liveSession: Session,
+  liveNightWaking: Session,
   now: number,
 ) {
-  const sessions = await getSessionsInRange(rangeStartMs, rangeEndMs, activeChildId);
+  const stored = await getSessionsInRange(rangeStartMs, rangeEndMs, activeChildId);
+  // A waking still being timed counts toward its day as if it ended now.
+  const sessions = liveNightWaking
+    ? [
+        ...stored,
+        {
+          id: `live-${liveNightWaking.startedAt}-nightWaking`,
+          kind: 'nightWaking' as const,
+          start: liveNightWaking.startedAt,
+          end: Math.max(now, liveNightWaking.startedAt + 1),
+          childId: liveNightWaking.childId,
+        },
+      ]
+    : stored;
   const base = new Date(rangeStartMs);
   const points: DayPoint[] = [];
   for (let index = 0; index < rangeDays; index++) {
@@ -76,6 +91,25 @@ export async function buildDayPoints(
     });
   }
   return points;
+}
+
+/** The day on each side of the week a sleep report reads, to see its edge nights whole. */
+export function sleepReportRange(weekStartMs: number, days: number) {
+  const start = new Date(weekStartMs);
+  return {
+    fromMs: new Date(start.getFullYear(), start.getMonth(), start.getDate() - 1).getTime(),
+    toMs: new Date(start.getFullYear(), start.getMonth(), start.getDate() + days + 1).getTime(),
+  };
+}
+
+export async function buildWeekSleepReport(
+  weekStartMs: number,
+  days: number,
+  activeChildId: string | null,
+): Promise<SleepReport> {
+  const { fromMs, toMs } = sleepReportRange(weekStartMs, days);
+  const sessions = await getSessionsInRange(fromMs, toMs, activeChildId);
+  return buildSleepReport(sessions, weekStartMs, days);
 }
 
 export function formatPeriodLabel(

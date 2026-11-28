@@ -8,21 +8,31 @@ import { CONTROL_SIZE } from "../constants";
 interface TimerToggleIconProps {
   active: boolean;
   surface: ActivitySurface;
+  /** Circle diameter; the glyph scales with it. */
+  size?: number;
 }
 
-export function TimerToggleIcon({ active, surface }: TimerToggleIconProps) {
+export function TimerToggleIcon({ active, surface, size = CONTROL_SIZE }: TimerToggleIconProps) {
+  const glyphSize = Math.round((size * 20) / CONTROL_SIZE);
   return (
     <View
       style={[
         styles.circle,
-        { backgroundColor: surface.control, borderColor: surface.controlBorder },
+        {
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          backgroundColor: surface.control,
+          borderColor: surface.controlBorder,
+        },
       ]}
     >
       <MaterialCommunityIcons
         name={active ? "stop" : "play"}
-        size={20}
+        size={glyphSize}
         color={surface.controlIcon}
-        style={!active && styles.playGlyph}
+        // The play triangle reads off-centre without a nudge to the right.
+        style={!active && { marginLeft: glyphSize / 10 }}
       />
     </View>
   );
@@ -30,14 +40,8 @@ export function TimerToggleIcon({ active, surface }: TimerToggleIconProps) {
 
 const styles = StyleSheet.create({
   circle: {
-    width: CONTROL_SIZE,
-    height: CONTROL_SIZE,
-    borderRadius: CONTROL_SIZE / 2,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-  },
-  playGlyph: {
-    marginLeft: 2,
   },
 });

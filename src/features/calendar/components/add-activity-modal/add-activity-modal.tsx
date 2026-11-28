@@ -29,9 +29,10 @@ export function AddActivityModal(props: AddActivityModalProps) {
   const { form, eventKind } = formState;
   const borderColor = accent[KIND_META[props.kind].gradKey];
   const customKind = props.kind === 'custom';
-  const showProParameters =
-    props.proActive && props.kind !== 'awake' && !customKind && !eventKind;
-  const showProRequired = !props.proActive && !customKind && !eventKind;
+  const hasProParameters =
+    props.kind === 'settling' || props.kind === 'sleep' || props.kind === 'feeding';
+  const showProParameters = props.proActive && hasProParameters;
+  const showProRequired = !props.proActive && hasProParameters;
 
   return (
     <Modal visible={props.visible} transparent animationType="fade" onRequestClose={props.onClose}>

@@ -42,6 +42,7 @@ import {
 import { forgetPurchaser, identifyPurchaser } from '@/lib/purchases';
 import { useAppStore, type RemoteLive } from '@/state/app-state';
 import { subscribeToLiveActivityPushTokens } from '@/lib/live-activity-sync';
+import { hasLiveActivity } from '@/lib/live-tracks';
 import { subscribeToBackgroundPushTokens } from '@/lib/background-push';
 import {
   buildLiveActivityLabels,
@@ -357,10 +358,12 @@ async function reconcileCurrentLiveActivities(
     return value;
   };
   for (const row of rows) {
+    const slot = row.track;
+    if (!hasLiveActivity(slot)) continue;
     const child = state.children.find((item) => item.remoteId === row.remoteChildId);
     const item: DesiredLiveActivity = {
       ownerId: row.remoteChildId,
-      slot: row.track,
+      slot,
       kind: row.kind,
       startedAt: row.startedAt,
       labels: buildLiveActivityLabels(

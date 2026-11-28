@@ -1,8 +1,13 @@
 import { useEffect, useState } from 'react';
 
-import { eventDurationMs, type EventKind, type ProDetails } from '@/lib/activity-store';
+import {
+  eventDurationMs,
+  isEventKind,
+  type EventKind,
+  type ProDetails,
+} from '@/lib/activity-store';
 
-import { isEvent, normalizeEventTitle, type Translate } from '../../helpers';
+import { normalizeEventTitle, type Translate } from '../../helpers';
 import { type SettlingMethod } from '../../pro-details';
 import {
   buildProDetails,
@@ -44,7 +49,8 @@ export function useAddActivityForm(
     setSaving(false);
   }, [props.day, props.visible]);
 
-  const eventKind = isEvent(props.kind);
+  // Only one-tap events get a fixed length; a night waking is entered with its end.
+  const eventKind = isEventKind(props.kind);
   const parsedVolume = parsePositiveVolume(form.volume);
   const bottleVolume =
     props.kind === 'feeding' && form.feedingMode === 'bottle' ? parsedVolume : undefined;

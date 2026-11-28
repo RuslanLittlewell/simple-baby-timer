@@ -2,13 +2,15 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { type ActivityKind } from '@/lib/notifications';
 
-export type EventKind = 'poop' | 'diaper' | 'nightWaking';
+/** Logged with one tap and drawn with a fixed length. Night waking is timed instead. */
+export type EventKind = 'poop' | 'diaper';
 
 export const EVENT_DURATION_MS = 10 * 60_000;
-export const NIGHT_WAKING_DURATION_MS = 15 * 60_000;
 
-export const eventDurationMs = (kind: EventKind) =>
-  kind === 'nightWaking' ? NIGHT_WAKING_DURATION_MS : EVENT_DURATION_MS;
+export const eventDurationMs = (_kind: EventKind) => EVENT_DURATION_MS;
+
+export const isEventKind = (kind: string): kind is EventKind =>
+  kind === 'poop' || kind === 'diaper';
 
 /** A user-titled span of time, drawn beneath every other record. */
 export type CustomKind = 'custom';

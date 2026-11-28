@@ -77,6 +77,7 @@ export const KIND_META: Record<SessionKind, KindMeta> = {
 export const MANUAL_KINDS: SessionKind[] = [
   'settling',
   'sleep',
+  'nightWaking',
   'awake',
   'feeding',
   'diaper',

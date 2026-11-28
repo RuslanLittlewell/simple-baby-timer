@@ -17,6 +17,8 @@ interface StatusCardProps {
   elapsed: number;
   startedAt: number | null;
   feedingActive: boolean;
+  /** A night waking is being timed alongside the activity shown. */
+  nightWakingActive: boolean;
 }
 
 export function StatusCard({
@@ -25,12 +27,14 @@ export function StatusCard({
   elapsed,
   startedAt,
   feedingActive,
+  nightWakingActive,
 }: StatusCardProps) {
   const t = useT();
   const theme = useTheme();
   const { surfaces } = useActivityColors();
   const running = !!primaryKind && !!gradKey;
-  const night = primaryKind === "sleep" || primaryKind === "settling";
+  const night =
+    primaryKind === "sleep" || primaryKind === "settling" || primaryKind === "nightWaking";
 
   return (
     <View
@@ -61,6 +65,12 @@ export function StatusCard({
               <View
                 accessibilityLabel={t("kind.feeding")}
                 style={[styles.dot, { backgroundColor: surfaces.feed.tint }]}
+              />
+            )}
+            {running && nightWakingActive && (
+              <View
+                accessibilityLabel={t("kind.nightWaking")}
+                style={[styles.dot, { backgroundColor: surfaces.nightWaking.tint }]}
               />
             )}
             {running && startedAt !== null && (
