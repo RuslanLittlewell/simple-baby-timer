@@ -48,9 +48,9 @@ import {
   syncChildProfile,
   syncChildToCloud,
   updateLiveSessionDetails,
-  type LiveTrack,
   type RemoteChild,
 } from '@/lib/sync';
+import { LIVE_TRACKS, trackOf, type LiveTrack } from '@/lib/live-tracks';
 import {
   cancelReminder,
   configureNotificationHandler,
@@ -188,13 +188,15 @@ export interface RemoteLive {
   proDetails?: ProDetails;
 }
 
-const trackOf = (kind: ActivityKind): 'session' | 'feeding' =>
-  kind === 'feeding' ? 'feeding' : 'session';
-
-/** Settling is timed by hand on the activity screen and gets no reminder. */
-type ReminderKind = Exclude<ActivityKind, 'settling'>;
+/** Settling and night waking are timed by hand on the activity screen and get no reminder. */
+type ReminderKind = Exclude<ActivityKind, 'settling' | 'nightWaking'>;
 const REMINDER_KINDS = ['sleep', 'awake', 'feeding'] as const satisfies readonly ReminderKind[];
-export type MainActivityKind = Exclude<ActivityKind, 'feeding'>;
+export type MainActivityKind = Exclude<ActivityKind, 'feeding' | 'nightWaking'>;
+
+/** Each track's running timer lives in the store field of the same name. */
+type TrackState = { [Track in LiveTrack]: Session };
+const trackState = (track: LiveTrack, value: Session) =>
+  ({ [track]: value }) as Partial<TrackState>;
 
 type AppStore = PersistedState & {
   
@@ -214,6 +216,8 @@ type AppStore = PersistedState & {
   trialUsed: boolean;
   session: Session;
   feeding: Session;
+  /** A night waking timed on top of the sleep that keeps running in `session`. */
+  nightWaking: Session;
   remoteLive: RemoteLive[];
   
   
@@ -409,6 +413,7 @@ export const useAppStore = create<AppStore>()(
       trialUsed: false,
       session: null,
       feeding: null,
+      nightWaking: null,
       remoteLive: [],
       activitySyncStatus: 'syncing',
       activitySyncGeneration: 0,
@@ -433,8 +438,8 @@ export const useAppStore = create<AppStore>()(
       },
 
       reconcileRemoteLive: (list, requestedAt = Date.now()) => {
-        for (const track of ['session', 'feeding'] as const) {
-          const current = get()[track === 'feeding' ? 'feeding' : 'session'];
+        for (const track of LIVE_TRACKS) {
+          const current = get()[track];
           if (!current?.livePushed || !current.childId) continue;
           if (current.livePublishedAt && requestedAt < current.livePublishedAt) continue;
           const stillLive = list.some(
@@ -447,14 +452,14 @@ export const useAppStore = create<AppStore>()(
           if (stillLive) continue;
           stopLiveActivity(track, remoteIdOfChild(current.childId) ?? current.childId);
           cancelReminder(current.reminderId);
-          set(track === 'feeding' ? { feeding: null } : { session: null });
+          set(trackState(track, null));
         }
         set({ remoteLive: list });
       },
 
       retryPendingLive: async () => {
-        for (const track of ['session', 'feeding'] as const) {
-          const key = track === 'feeding' ? 'feeding' : 'session';
+        for (const track of LIVE_TRACKS) {
+          const key = track;
           const current = get()[key];
           if (!current || current.livePushed) continue;
           const remoteId = remoteIdOfChild(current.childId);
@@ -466,14 +471,19 @@ export const useAppStore = create<AppStore>()(
               ? liveFeeding.startedAt
               : null,
           );
-          await pushLiveSession(
-            remoteId,
-            track,
-            current.kind,
-            current.startedAt,
-            current.proDetails,
-            lastFeedingAt,
-          );
+          try {
+            await pushLiveSession(
+              remoteId,
+              track,
+              current.kind,
+              current.startedAt,
+              current.proDetails,
+              lastFeedingAt,
+            );
+          } catch {
+            // One track the server refuses (e.g. before its migration) must not hold back the others.
+            continue;
+          }
           const latest = get()[key];
           if (
             !latest ||
@@ -488,7 +498,7 @@ export const useAppStore = create<AppStore>()(
             livePushed: true,
             livePublishedAt: Date.now(),
           };
-          set(track === 'feeding' ? { feeding: updated } : { session: updated });
+          set(trackState(track, updated));
         }
       },
 
@@ -624,7 +634,7 @@ export const useAppStore = create<AppStore>()(
         if (current.reminderId) {
           cancelReminder(current.reminderId);
           const updated = { ...current, reminderId: null };
-          set(track === 'feeding' ? { feeding: updated } : { session: updated });
+          set(trackState(track, updated));
         }
       },
       setActiveProDetails: (details) => {
@@ -633,7 +643,7 @@ export const useAppStore = create<AppStore>()(
         const current = get()[track];
         if (!current || current.kind !== details.type) return;
         const updated = { ...current, proDetails: details };
-        set(track === 'feeding' ? { feeding: updated } : { session: updated });
+        set(trackState(track, updated));
         const remoteId = remoteIdOfChild(current.childId);
         if (remoteId) updateLiveSessionDetails(remoteId, track, details).catch(() => {});
       },
@@ -804,7 +814,7 @@ export const useAppStore = create<AppStore>()(
       setAccountId: (id) => set({ accountId: id }),
 
       clearAccountData: async ({ keepOnboarding = false } = {}) => {
-        for (const track of ['session', 'feeding'] as const) {
+        for (const track of LIVE_TRACKS) {
           const current = get()[track];
           if (!current) continue;
           stopLiveActivity(track, remoteIdOfChild(current.childId) ?? current.childId);
@@ -830,6 +840,7 @@ export const useAppStore = create<AppStore>()(
           removedRemoteIds: [],
           session: null,
           feeding: null,
+          nightWaking: null,
           remoteLive: [],
           proActive: false,
           proExpiresAt: undefined,
@@ -955,7 +966,7 @@ export const useAppStore = create<AppStore>()(
           childId: get().activeChildId ?? undefined,
           proDetails,
         };
-        set(track === 'feeding' ? { feeding: started } : { session: started });
+        set(trackState(track, started));
 
         get().retryPendingLive().catch(() => {});
 
@@ -984,7 +995,7 @@ export const useAppStore = create<AppStore>()(
                 : false;
           if (current?.startedAt === startedAt && stillEnabled) {
             const updated = { ...current, reminderId };
-            set(track === 'feeding' ? { feeding: updated } : { session: updated });
+            set(trackState(track, updated));
           } else {
             await cancelReminder(reminderId);
           }
@@ -997,7 +1008,7 @@ export const useAppStore = create<AppStore>()(
         const current = get()[track];
         if (!current) return;
 
-        set(track === 'feeding' ? { feeding: null } : { session: null });
+        set(trackState(track, null));
 
         stopLiveActivity(track, remoteIdOfChild(current.childId) ?? current.childId);
         /**

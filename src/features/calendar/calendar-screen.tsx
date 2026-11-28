@@ -1,4 +1,4 @@
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { SymbolView } from 'expo-symbols';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -68,6 +68,7 @@ export default function CalendarScreen() {
   const children = useAppStore((state) => state.children);
   const session = useAppStore((state) => state.session);
   const feeding = useAppStore((state) => state.feeding);
+  const nightWaking = useAppStore((state) => state.nightWaking);
   const remoteLive = useAppStore((state) => state.remoteLive);
   const proAccess = useAppStore(selectActiveChildProAccess);
   const activeChild = children.find((child) => child.id === activeChildId);
@@ -87,8 +88,18 @@ export default function CalendarScreen() {
   const [headerBottom, setHeaderBottom] = useState(0);
   const openManualActivity = (kind: SessionKind) => {
     setManualMenuOpen(false);
-    setManualKind(kind);
-    setAddingActivity(true);
+    const open = () => {
+      setManualKind(kind);
+      setAddingActivity(true);
+    };
+    // Night waking is a Premium activity, as on the activity screen.
+    if (kind === 'nightWaking' && !proAccess) {
+      openPaywall((unlocked) => {
+        if (unlocked) open();
+      });
+      return;
+    }
+    open();
   };
   const regime = usePersonalRegimeStore((state) =>
     activeChildId ? state.regimes[activeChildId] : undefined,
@@ -336,12 +347,13 @@ export default function CalendarScreen() {
   const clampDayMin = (m: number) => Math.max(0, Math.min(24 * 60, m));
   
   
+  const localLive = { session, feeding, nightWaking };
   const remoteLiveItems = remoteLive
     .filter((item) => item.childId === activeChildId)
-    .filter((item) => (item.track === 'session' ? !session : !feeding))
+    .filter((item) => !localLive[item.track])
     .map((item) => ({ kind: item.kind, startedAt: item.startedAt, childId: item.childId }));
   const liveBlocks: LiveBlock[] = [];
-  for (const item of [session, feeding, ...remoteLiveItems]) {
+  for (const item of [session, feeding, nightWaking, ...remoteLiveItems]) {
     if (!item || item.startedAt >= dayEndMs || now <= dayStartMs) continue;
     if (activeChildId && item.childId && item.childId !== activeChildId) continue;
     const startMin = clampDayMin((item.startedAt - dayStartMs) / 60000);
@@ -394,7 +406,12 @@ export default function CalendarScreen() {
               onPress={openWeek}
               hitSlop={12}
               style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]}>
-              <MaterialCommunityIcons name="calendar-month-outline" size={24} color={theme.text} />
+              <SymbolView
+                name={{ ios: 'calendar', android: 'calendar_month' }}
+                size={22}
+                weight="regular"
+                tintColor={theme.text}
+              />
             </Pressable>
             <View style={styles.dateRow}>
               <Pressable
@@ -402,7 +419,12 @@ export default function CalendarScreen() {
                 onPress={() => shiftShownDay(-1)}
                 hitSlop={12}
                 style={({ pressed }) => [styles.dayArrow, pressed && styles.pressed]}>
-                <MaterialCommunityIcons name="chevron-left" size={30} color={theme.text} />
+                <SymbolView
+                  name={{ ios: 'chevron.left', android: 'chevron_left' }}
+                  size={20}
+                  weight="medium"
+                  tintColor={theme.text}
+                />
               </Pressable>
               <View style={styles.dateBlock}>
                 <ThemedText style={styles.dateDay}>{pad2(shownDay.getDate())}</ThemedText>
@@ -415,7 +437,12 @@ export default function CalendarScreen() {
                 onPress={() => shiftShownDay(1)}
                 hitSlop={12}
                 style={({ pressed }) => [styles.dayArrow, pressed && styles.pressed]}>
-                <MaterialCommunityIcons name="chevron-right" size={30} color={theme.text} />
+                <SymbolView
+                  name={{ ios: 'chevron.right', android: 'chevron_right' }}
+                  size={20}
+                  weight="medium"
+                  tintColor={theme.text}
+                />
               </Pressable>
             </View>
             <View style={styles.headerActions}>
@@ -424,7 +451,12 @@ export default function CalendarScreen() {
                 onPress={openStats}
                 hitSlop={12}
                 style={({ pressed }) => [styles.headerAction, pressed && styles.pressed]}>
-                <MaterialCommunityIcons name="chart-box-outline" size={24} color={theme.text} />
+                <SymbolView
+                  name={{ ios: 'chart.bar', android: 'bar_chart' }}
+                  size={22}
+                  weight="regular"
+                  tintColor={theme.text}
+                />
               </Pressable>
               <Pressable
                 accessibilityLabel={t('manual.title')}

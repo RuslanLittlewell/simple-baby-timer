@@ -1,5 +1,6 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { LinearGradient } from 'expo-linear-gradient';
+import { SymbolView } from 'expo-symbols';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, {
@@ -56,7 +57,7 @@ export function ManualAddToggleIcon({ open, color }: ManualAddToggleIconProps) {
 
   return (
     <Animated.View style={style}>
-      <MaterialCommunityIcons name="plus" size={24} color={color} />
+      <SymbolView name={{ ios: 'plus', android: 'add' }} size={22} weight="regular" tintColor={color} />
     </Animated.View>
   );
 }

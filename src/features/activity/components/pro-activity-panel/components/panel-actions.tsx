@@ -6,7 +6,6 @@ import { useT } from "@/state/app-state";
 import {
   AWAKE_ACTIVITY,
   EVENTS,
-  NIGHT_WAKING_EVENT,
   SLEEP_ACTIVITY,
 } from "../../../constants";
 import { ActivityRow } from "../../activity-row";
@@ -20,6 +19,9 @@ interface PanelActionsProps {
   disabled: boolean;
   feedingActive: boolean;
   nightWakingVisible: boolean;
+  /** Seconds since the running night waking started, or null when none runs. */
+  nightWakingElapsed: number | null;
+  onToggleNightWaking: () => void | Promise<void>;
   settlingActive: boolean;
   simple: boolean;
   sleepActive: boolean;
@@ -75,8 +77,9 @@ export function PanelActions(props: PanelActionsProps) {
         {props.nightWakingVisible && (
           <View style={styles.nightWakingSlot}>
             <NightWakingButton
+              elapsed={props.nightWakingElapsed}
               disabled={props.disabled}
-              onPress={() => void props.onLogEvent(NIGHT_WAKING_EVENT.id)}
+              onPress={() => void props.onToggleNightWaking()}
             />
           </View>
         )}
@@ -104,9 +107,7 @@ export function PanelActions(props: PanelActionsProps) {
             label={t("pro.feeding")}
             isActive={props.feedingActive}
             onStop={() => void props.onToggleFeeding()}
-            onPress={() =>
-              props.simple ? void props.onToggleFeeding() : props.onOpen("feeding")
-            }
+            onPress={() => props.onOpen("feeding")}
           />
         </View>
         {EVENTS.slice(0, 2).map((event) => (

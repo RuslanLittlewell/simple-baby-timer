@@ -16,6 +16,7 @@ import { type ActivityKind } from '@/lib/notifications';
 import { getUserId, requireSession, isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { dispatchLiveActivityPush } from '@/lib/live-activity-sync';
 import { formatLiveActivityTime } from '@/lib/live-activity';
+import { hasLiveActivity, isLiveTrack, type LiveTrack } from '@/lib/live-tracks';
 import {
   calendarDayOf,
   calendarWeekOf,
@@ -576,7 +577,9 @@ export async function redeemInvite(code: string): Promise<RemoteChild> {
   };
 }
 
-export type LiveTrack = 'session' | 'feeding';
+export type { LiveTrack };
+
+const LIVE_KINDS: readonly ActivityKind[] = ['settling', 'sleep', 'awake', 'feeding', 'nightWaking'];
 
 export interface RemoteLiveRow {
   remoteChildId: string;
@@ -604,6 +607,7 @@ export async function pushLiveSession(
     pro_details: proDetails ?? null,
   });
   if (error) throw error;
+  if (!hasLiveActivity(track)) return;
   dispatchLiveActivityPush('start', remoteChildId, track, {
     kind,
     startedAt: startedAtMs,
@@ -636,7 +640,9 @@ export async function clearLiveSession(remoteChildId: string, track: LiveTrack):
     .eq('child_id', remoteChildId)
     .eq('track', track);
   if (error) throw error;
-  dispatchLiveActivityPush('end', remoteChildId, track).catch(() => {});
+  if (hasLiveActivity(track)) {
+    dispatchLiveActivityPush('end', remoteChildId, track).catch(() => {});
+  }
 }
 
 export async function fetchLiveSessions(remoteChildIds: string[]): Promise<RemoteLiveRow[]> {
@@ -648,10 +654,10 @@ export async function fetchLiveSessions(remoteChildIds: string[]): Promise<Remot
     .in('child_id', remoteChildIds);
   if (error) throw error;
   return (data ?? [])
-    .filter((row) => ['settling', 'sleep', 'awake', 'feeding'].includes(row.kind as string))
+    .filter((row) => LIVE_KINDS.includes(row.kind as ActivityKind) && isLiveTrack(row.track))
     .map((row) => ({
       remoteChildId: row.child_id as string,
-      track: row.track === 'feeding' ? 'feeding' : 'session',
+      track: row.track as LiveTrack,
       kind: row.kind as ActivityKind,
       startedAt: Number(row.started_at_ms),
       proDetails: row.pro_details as ActivitySession['proDetails'] | undefined,

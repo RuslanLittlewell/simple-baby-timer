@@ -67,6 +67,9 @@ interface ProActivityPanelProps {
   onToggleSettling: () => void | Promise<void>;
   onToggleSleep: () => void | Promise<void>;
   onToggleAwake: () => void | Promise<void>;
+  /** Seconds since the running night waking started, or null when none runs. */
+  nightWakingElapsed: number | null;
+  onToggleNightWaking: () => void | Promise<void>;
   onLogEvent: (kind: EventKind) => void | Promise<void>;
   onLogBottleFeeding: (
     startedAt: number,
@@ -95,6 +98,8 @@ export function ProActivityPanel({
   onToggleSettling,
   onToggleSleep,
   onToggleAwake,
+  nightWakingElapsed,
+  onToggleNightWaking,
   onLogEvent,
   onLogBottleFeeding,
   onSaveMainActivity,
@@ -370,7 +375,10 @@ export function ProActivityPanel({
         awakeActive={awakeActive}
         disabled={disabled}
         feedingActive={feedingActive}
-        nightWakingVisible={nightWakingVisible}
+        // A waking still being timed stays reachable after the night window ends.
+        nightWakingVisible={nightWakingVisible || nightWakingElapsed !== null}
+        nightWakingElapsed={nightWakingElapsed}
+        onToggleNightWaking={onToggleNightWaking}
         settlingActive={settlingActive}
         simple={simple}
         sleepActive={sleepActive}

@@ -29,8 +29,9 @@ export interface EditorValuesInput {
   bottleContent: string;
 }
 
-const DAY_KINDS = new Set(['settling', 'sleep', 'awake', 'custom']);
-const EVENT_KINDS = new Set(['poop', 'diaper', 'nightWaking']);
+// A night waking is timed and often spans midnight, so it edits like sleep.
+const DAY_KINDS = new Set(['settling', 'sleep', 'awake', 'nightWaking', 'custom']);
+const EVENT_KINDS = new Set(['poop', 'diaper']);
 
 export function editorKindFlags(kind?: string): {
   editingEvent: boolean;

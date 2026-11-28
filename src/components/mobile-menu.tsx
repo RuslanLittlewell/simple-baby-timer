@@ -25,6 +25,8 @@ import {
 import { SelectField } from "@/components/select-field";
 import { ThemedText } from "@/components/themed-text";
 import { Spacing } from "@/constants/theme";
+import { ShareChildModal } from "@/features/children/components/share-child-modal";
+import { canShareChild, useShareChild } from "@/hooks/use-share-child";
 import { useTheme } from "@/hooks/use-theme";
 import { LANGUAGES } from "@/i18n";
 import { signOut } from "@/lib/supabase";
@@ -53,6 +55,12 @@ export function MobileMenu() {
   const setThemeMode = useAppStore((state) => state.setThemeMode);
 
   const setPendingPaywall = useAppStore((state) => state.setPendingPaywall);
+  const children = useAppStore((state) => state.children);
+  const activeChildId = useAppStore((state) => state.activeChildId);
+  const activeChild = children.find((child) => child.id === activeChildId);
+  const shareableChild = activeChild && canShareChild(activeChild) ? activeChild : null;
+  const { sharingChildId, requestShare, closeShare } = useShareChild();
+  const sharingChild = children.find((child) => child.id === sharingChildId) ?? null;
   const [visible, setVisible] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
   const currentLanguage =
@@ -144,6 +152,33 @@ export function MobileMenu() {
                 </Pressable>
               </View>
 
+              {shareableChild && (
+                <View style={styles.section}>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => close(() => void requestShare(shareableChild.id))}
+                    style={({ pressed }) => [
+                      styles.row,
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    <MaterialCommunityIcons
+                      name="share-variant-outline"
+                      size={18}
+                      color={theme.text}
+                    />
+                    <ThemedText type="smallBold" style={styles.rowLabel}>
+                      {t("children.share")}
+                    </ThemedText>
+                    <MaterialCommunityIcons
+                      name="chevron-right"
+                      size={18}
+                      color={theme.textSecondary}
+                    />
+                  </Pressable>
+                </View>
+              )}
+
               <View style={[styles.section, langOpen && styles.sectionOpen]}>
                 <ThemedText type="small" themeColor="textSecondary">
                   {t("settings.language")}
@@ -231,15 +266,17 @@ export function MobileMenu() {
                   <ThemedText type="smallBold" style={styles.rowLabel}>
                     {t("menu.logout")}
                   </ThemedText>
+                  <ThemedText themeColor="textSecondary" style={styles.version}>
+                    v{APP_VERSION}
+                  </ThemedText>
                 </Pressable>
-                <ThemedText themeColor="textSecondary" style={styles.version}>
-                  v{APP_VERSION}
-                </ThemedText>
               </View>
             </View>
           </Animated.View>
         </View>
       </Modal>
+
+      <ShareChildModal child={sharingChild} onClose={closeShare} />
     </>
   );
 }
@@ -329,11 +366,8 @@ const styles = StyleSheet.create({
   footer: {
     flex: 1,
     justifyContent: "flex-end",
-    gap: Spacing.four,
-    paddingBottom: Spacing.two,
   },
   version: {
-    alignSelf: "center",
     fontSize: 10,
     lineHeight: 12,
     letterSpacing: 0.2,
