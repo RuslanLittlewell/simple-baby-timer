@@ -41,12 +41,6 @@ const ROUND_MIN = 5;
 const NAP_COUNT_WINDOW_DAYS = 14;
 const MIN_NAP_COUNT_DAYS = 3;
 
-/**
- * A night from a table-based day should not begin later than this; past it the
- * wake windows drop to the shortest the age allows.
- */
-export const LATEST_TABLE_BED_MIN = 20 * 60 + 30;
-
 export interface RegimeSourceSession {
   kind: string;
   start: number;

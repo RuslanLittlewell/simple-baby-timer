@@ -6,7 +6,6 @@
  */
 import {
   chainNaps,
-  LATEST_TABLE_BED_MIN,
   type PersonalRegime,
 } from './personal-regime.ts';
 
@@ -81,20 +80,17 @@ export function buildAgeRegime(
   const napDurations = Array<number>(napCount).fill(
     (middle(norm.daySleepHours) * 60) / napCount,
   );
-  const dayWith = (window: number) =>
-    chainNaps(
-      wakeMin,
-      { wakeWindows: Array<number>(napCount + 1).fill(window), napDurations },
-      1,
-      settling,
-    );
-  const usual = dayWith(middle(range));
   return {
     computedAt: now,
     basedOnDays: history?.basedOnDays ?? 0,
     wakeMin,
     wakeWindowRange: range,
-    ...(usual.bedMin > LATEST_TABLE_BED_MIN ? dayWith(range[0]) : usual),
+    ...chainNaps(
+      wakeMin,
+      { wakeWindows: Array<number>(napCount + 1).fill(middle(range)), napDurations },
+      1,
+      settling,
+    ),
     ...settling,
   };
 }

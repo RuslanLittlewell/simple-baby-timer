@@ -99,23 +99,14 @@ test('at 5-6 months three and four naps get their own wake windows', () => {
   assert.deepEqual(four.wakeWindowRange, [110, 140]);
 });
 
-test('a night later than 20:30 moves the day to the shortest wake window', () => {
-  const late = buildAgeRegime(ageNorm(11), 11, null, 0);
-  assert.deepEqual(late.naps.map((nap) => nap.startMin), [10 * 60 + 30, 15 * 60 + 15]);
-  assert.equal(late.bedMin, 20 * 60);
-
-  // Three naps at 5-6 months would end after 20:30 with the middle window.
-  const three = buildAgeRegime(ageNorm(5.5), 5.5, null, 0, 3);
-  assert.equal(three.naps[0].startMin, 7 * 60 + 130);
-  assert.equal(three.bedMin, 19 * 60 + 10);
-
-  // A late morning nap replans the rest of the day with the shortest windows too.
-  const { naps, tonight } = planRegimeDay(late, {
+test('a child awake since 11:52 on three naps is next put down at 14:25', () => {
+  const regime = buildAgeRegime(ageNorm(5.4), 5.4, null, 0, 3);
+  const { naps } = planRegimeDay(regime, {
     dayKey: '2026-12-25',
-    awakeSinceMin: 13 * 60,
+    awakeSinceMin: 11 * 60 + 52,
     napsTaken: 1,
     asleepSinceMin: null,
   });
-  assert.equal(naps[0].startMin, 16 * 60 + 30);
-  assert.equal(tonight.startMin - naps[0].endMin, 210);
+
+  assert.equal(naps[0].startMin, 14 * 60 + 25);
 });

@@ -9,7 +9,6 @@
 import {
   chainNaps,
   findNight,
-  LATEST_TABLE_BED_MIN,
   regimeRhythm,
   rhythmStretch,
   type PersonalRegime,
@@ -208,15 +207,7 @@ function restOfDay(
       wakeWindows: [current, ...later.map((window) => withinRange(regime, window * stretch))],
       napDurations: rest.napDurations,
     };
-    const day = chainNaps(fromMin, bent, 1, regime);
-    if (!regime.wakeWindowRange || day.bedMin <= LATEST_TABLE_BED_MIN) return day;
-    const [shortest] = regime.wakeWindowRange;
-    return chainNaps(
-      fromMin,
-      { wakeWindows: bent.wakeWindows.map(() => shortest), napDurations: bent.napDurations },
-      1,
-      regime,
-    );
+    return chainNaps(fromMin, bent, 1, regime);
   });
   return options.reduce((chosen, option) =>
     Math.abs(option.bedMin - regime.bedMin) < Math.abs(chosen.bedMin - regime.bedMin)

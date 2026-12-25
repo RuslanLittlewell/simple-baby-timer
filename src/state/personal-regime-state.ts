@@ -110,7 +110,7 @@ export const usePersonalRegimeStore = create<PersonalRegimeState>()(
     {
       name: STORAGE_KEY,
       storage: createJSONStorage(() => AsyncStorage),
-      version: 3,
+      version: 5,
       // Schedules of earlier versions are rebuilt at once, not at midnight.
       migrate: (persisted) => ({
         ...(persisted as PersistedPersonalRegimeState),
