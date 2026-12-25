@@ -2,12 +2,14 @@ import {
   getAllSessionsForChild,
   getSessionsInRange,
 } from "@/lib/activity-store";
+import { ageNorm, buildAgeRegime } from "@/lib/age-regime";
 import { ageInMonths, type Child } from "@/lib/children";
 import {
   PERSONAL_REGIME_MIN_AGE_MONTHS,
   PERSONAL_REGIME_WINDOW_DAYS,
   buildPersonalRegime,
   hasRegimeHistory,
+  recentNapCount,
   type PersonalRegimeResult,
 } from "@/lib/personal-regime";
 import { localDayKey } from "@/lib/personal-regime-schedule";
@@ -41,10 +43,15 @@ export async function isPersonalRegimeAvailable(
   now = Date.now(),
 ): Promise<boolean> {
   if (child.birthday === undefined) return false;
+  // Within the ages of the table a schedule needs no records.
+  if (ageNorm(exactAgeMonths(child.birthday, now))) return true;
   if (ageInMonths(child.birthday, now) < PERSONAL_REGIME_MIN_AGE_MONTHS)
     return false;
   return hasRegimeHistory(await getAllSessionsForChild(child.id), now);
 }
+
+const exactAgeMonths = (birthday: number, now: number) =>
+  (now - birthday) / (30.44 * DAY_MS);
 
 const regimeWindowStart = (now: number) =>
   now - (PERSONAL_REGIME_WINDOW_DAYS + 2) * DAY_MS;
@@ -64,10 +71,29 @@ async function buildFromLocalRecords(
   child: Child,
   now: number,
 ): Promise<PersonalRegimeResult> {
-  const result = buildPersonalRegime(
-    await getSessionsInRange(regimeWindowStart(now), now, child.id),
+  const sessions = await getSessionsInRange(
+    regimeWindowStart(now),
     now,
+    child.id,
   );
+  const history = buildPersonalRegime(sessions, now);
+  const ageMonths =
+    child.birthday === undefined ? null : exactAgeMonths(child.birthday, now);
+  const norm = ageMonths === null ? null : ageNorm(ageMonths);
+  // The table decides the day where it has the age; elsewhere the records do.
+  const result: PersonalRegimeResult =
+    norm && ageMonths !== null
+      ? {
+          ok: true,
+          regime: buildAgeRegime(
+            norm,
+            ageMonths,
+            history.ok ? history.regime : null,
+            now,
+            recentNapCount(sessions, now),
+          ),
+        }
+      : history;
   const store = usePersonalRegimeStore.getState();
   if (result.ok) store.setRegime(child.id, result.regime);
   store.markRun(child.id, localDayKey(now));

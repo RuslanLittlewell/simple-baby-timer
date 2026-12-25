@@ -323,7 +323,7 @@ test('the 3–4 month schedule timing remains unchanged', () => {
   ]);
 });
 
-test('the 5–6 month schedule timing remains unchanged', () => {
+test('the 5–6 month schedules keep their timing', () => {
   const dataSource = readFileSync(
     new URL('../src/features/regimes/data.ts', import.meta.url),
     'utf8',
@@ -339,13 +339,16 @@ test('the 5–6 month schedule timing remains unchanged', () => {
     match[2] === 'null' ? null : Number(match[2]),
   ]);
   assert.deepEqual(ranges, [
-    [420, null], [540, 615], [615, null], [660, null], [750, 840],
-    [840, null], [990, 1020], [1020, 1050], [1110, null], [1155, null],
-    [1170, 1200],
+    // Three naps.
+    [420, null], [550, 620], [620, null], [660, null], [755, 830], [830, null],
+    [970, 1010], [1010, 1040], [1110, null], [1155, null], [1170, 1200],
+    // Four naps.
+    [420, null], [530, 590], [590, null], [660, null], [705, 765], [765, null],
+    [880, 925], [925, null], [1035, 1065], [1110, null], [1155, null], [1185, 1200],
   ]);
 });
 
-test('both 7–9 month variant schedules remain unchanged', () => {
+test('both 7–9 month variants keep their timing', () => {
   const dataSource = readFileSync(new URL('../src/features/regimes/data.ts', import.meta.url), 'utf8');
   const ageBlock = dataSource.slice(dataSource.indexOf('"age": "regime.4.age"'), dataSource.indexOf('"age": "regime.5.age"'));
   const split = ageBlock.indexOf('"name": "regime.4.variant.1.name"');
@@ -354,15 +357,15 @@ test('both 7–9 month variant schedules remain unchanged', () => {
     match[2] === 'null' ? null : Number(match[2]),
   ]);
   assert.deepEqual(rangesFor(ageBlock.slice(0, split)), [
-    [420, null], [480, null], [570, 645], [660, null], [750, null], [840, 930],
-    [930, 960], [1050, 1080], [1125, null], [1155, null], [1170, 1200],
+    [420, null], [480, null], [600, 675], [675, null], [750, null], [870, 945],
+    [945, 975], [1050, 1080], [1125, null], [1155, null], [1170, 1200],
   ]);
   assert.deepEqual(rangesFor(ageBlock.slice(split)), [
-    [420, null], [540, 585], [735, 795], [960, 990], [1170, 1200],
+    [420, null], [570, 630], [790, 860], [1020, 1050], [1200, 1215],
   ]);
 });
 
-test('the 10–12 month schedule remains unchanged', () => {
+test('the 10–12 month schedule keeps its timing', () => {
   const dataSource = readFileSync(new URL('../src/features/regimes/data.ts', import.meta.url), 'utf8');
   const ageBlock = dataSource.slice(
     dataSource.indexOf('"age": "regime.5.age"'),
@@ -375,8 +378,8 @@ test('the 10–12 month schedule remains unchanged', () => {
     match[2] === 'null' ? null : Number(match[2]),
   ]);
   assert.deepEqual(ranges, [
-    [390, 420], [480, null], [570, 645], [660, null], [750, null], [855, 930],
-    [930, null], [1080, null], [1140, null], [1170, null], [1185, 1200],
+    [390, 420], [480, null], [630, 705], [705, null], [750, null], [915, 990],
+    [990, null], [1080, null], [1140, null], [1170, null], [1200, 1215],
   ]);
 });
 

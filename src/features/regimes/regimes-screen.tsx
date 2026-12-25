@@ -2,7 +2,7 @@ import { useIsFocused } from 'expo-router/react-navigation';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AuroraBackground } from '@/components/aurora-background';
 import { ThemedText } from '@/components/themed-text';
@@ -11,15 +11,16 @@ import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useProPaywall } from '@/hooks/use-pro-paywall';
 import { previousTabRoute } from '@/hooks/use-tab-history';
 import { useTheme } from '@/hooks/use-theme';
-import { regimeIndexForBirthday } from '@/lib/children';
+import { ageInMonths, regimeIndexForBirthday } from '@/lib/children';
 import { selectActiveChildProAccess } from '@/lib/pro-access';
-import { useAppStore } from '@/state/app-state';
+import { useAppStore, useT } from '@/state/app-state';
 
 import { AgePicker } from './components/age-picker';
 import { RegimeCycle } from './components/regime-cycle';
 import { RegimeNoteModal } from './components/regime-note-modal';
 import { RegimeSummaryCard } from './components/regime-summary';
 import { RegimeTimeline } from './components/regime-timeline';
+import { SleepGuideModal } from './components/sleep-guide-modal';
 import { resolveDevelopmentalGameGroups } from './developmental-games';
 import { localizeRegimes } from './localize';
 import { type RegimeStep } from './types';
@@ -28,6 +29,8 @@ const FALLBACK_AGE_INDEX = 2;
 
 export default function RegimesScreen() {
   const theme = useTheme();
+  // The list runs under the tab bar, which sits above the home indicator.
+  const { bottom: bottomInset } = useSafeAreaInsets();
   const language = useAppStore((state) => state.language);
   const children = useAppStore((state) => state.children);
   const activeChildId = useAppStore((state) => state.activeChildId);
@@ -54,6 +57,8 @@ export default function RegimesScreen() {
   const [ageIndex, setAgeIndex] = useState(defaultAgeIndex);
   const [variantIndex, setVariantIndex] = useState(0);
   const [selectedStep, setSelectedStep] = useState<RegimeStep | null>(null);
+  const [guideVisible, setGuideVisible] = useState(false);
+  const t = useT();
 
   
   useEffect(() => {
@@ -94,9 +99,21 @@ export default function RegimesScreen() {
           onSelect={selectAge}
         />
 
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => setGuideVisible(true)}
+          style={({ pressed }) => [styles.guideButton, pressed && styles.pressed]}>
+          <ThemedView type="backgroundElement" style={styles.guideButtonFill}>
+            <ThemedText type="smallBold">{t('regimes.guide.title')}</ThemedText>
+          </ThemedView>
+        </Pressable>
+
         <ScrollView
           style={styles.scroll}
-          contentContainerStyle={styles.scrollContent}
+          contentContainerStyle={[
+            styles.scrollContent,
+            { paddingBottom: bottomInset + BottomTabInset + Spacing.five },
+          ]}
           showsVerticalScrollIndicator={false}>
           <View style={styles.inner}>
             {regime.summary && <RegimeSummaryCard summary={regime.summary} />}
@@ -141,11 +158,31 @@ export default function RegimesScreen() {
       </SafeAreaView>
 
       <RegimeNoteModal step={selectedStep} onClose={() => setSelectedStep(null)} />
+      <SleepGuideModal
+        visible={guideVisible}
+        ageMonths={birthday === undefined ? null : ageInMonths(birthday)}
+        onClose={() => setGuideVisible(false)}
+      />
     </ThemedView>
   );
 }
 
 const styles = StyleSheet.create({
+  guideButton: {
+    alignSelf: 'center',
+    width: '100%',
+    maxWidth: MaxContentWidth,
+    paddingHorizontal: Spacing.three,
+    marginBottom: Spacing.two,
+  },
+  guideButtonFill: {
+    alignItems: 'center',
+    paddingVertical: Spacing.two,
+    borderRadius: 14,
+  },
+  pressed: {
+    opacity: 0.5,
+  },
   container: {
     flex: 1,
     alignItems: 'center',
@@ -163,7 +200,6 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: Spacing.four,
-    paddingBottom: BottomTabInset + Spacing.three,
     alignItems: 'center',
   },
   inner: {

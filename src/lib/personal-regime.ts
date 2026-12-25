@@ -37,6 +37,15 @@ const MAX_SETTLING_MS = 3 * HOUR_MS;
 const SETTLING_LINK_MS = 10 * MINUTE_MS;
 const MIN_SETTLING_SAMPLES = 3;
 const ROUND_MIN = 5;
+/** Naps change within weeks at this age, so only the latest days count them. */
+const NAP_COUNT_WINDOW_DAYS = 14;
+const MIN_NAP_COUNT_DAYS = 3;
+
+/**
+ * A night from a table-based day should not begin later than this; past it the
+ * wake windows drop to the shortest the age allows.
+ */
+export const LATEST_TABLE_BED_MIN = 20 * 60 + 30;
 
 export interface RegimeSourceSession {
   kind: string;
@@ -59,6 +68,8 @@ export interface PersonalRegime {
   naps: PersonalRegimeNap[];
   napSettlingMin: number | null;
   bedtimeSettlingMin: number | null;
+  /** The shortest and longest wake window the age allows, where a table sets it. */
+  wakeWindowRange?: [number, number];
 }
 
 export type PersonalRegimeResult =
@@ -258,6 +269,28 @@ function isCleanDay(day: CleanDay, sessions: RegimeSourceSession[]): boolean {
   const lengthMin = (day.bedStart - day.wake) / MINUTE_MS;
   if (lengthMin < MIN_DAY_LENGTH_MIN || lengthMin > MAX_DAY_LENGTH_MIN) return false;
   return coverage(sessions, day.wake, day.bedStart) >= MIN_DAY_COVERAGE;
+}
+
+/**
+ * How many naps the child takes these days: the median of the latest finished
+ * days whose nights on both sides are on record. Unlike the schedule learned
+ * from history it asks nothing of the rest of the day. Null when too few days
+ * can be read.
+ */
+export function recentNapCount(sessions: RegimeSourceSession[], now = Date.now()): number | null {
+  const blocks = sleepBlocks(sessions);
+  const counts: number[] = [];
+  let previous = findNight(blocks, localTime(now, -NAP_COUNT_WINDOW_DAYS - 1, 0));
+  for (let offset = -NAP_COUNT_WINDOW_DAYS; offset <= -1; offset++) {
+    const night = findNight(blocks, localTime(now, offset, 0));
+    if (previous && night) {
+      const naps = night.first - previous.last - 1;
+      // A day without a single nap at this age is a day that was not logged.
+      if (naps > 0) counts.push(naps);
+    }
+    previous = night;
+  }
+  return counts.length >= MIN_NAP_COUNT_DAYS ? Math.round(median(counts)) : null;
 }
 
 function collectCleanDays(

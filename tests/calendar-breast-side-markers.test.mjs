@@ -5,6 +5,7 @@ import test from 'node:test';
 import { breastSideMarker } from '../src/features/calendar/breast-side-marker.ts';
 import {
   blockVisibility,
+  clockDurationMs,
   durationBlockHeight,
   eventBlockHeight,
   eventStripeCount,
@@ -151,7 +152,7 @@ test('event presentation expressions are named before rendering', () => {
   assert.match(source, /skewX: stripeSkew/);
 });
 
-test('feeding gaps measure the break between one feeding ending and the next starting', () => {
+test('feeding gaps are measured start to start and drawn between the two blocks', () => {
   const dayStart = new Date(2026, 10, 15).getTime();
   const at = (hours, minutes = 0) => dayStart + (hours * 60 + minutes) * 60_000;
 
@@ -159,7 +160,8 @@ test('feeding gaps measure the break between one feeding ending and the next sta
     [
       { start: at(12), end: at(12, 20) },
       { start: at(9), end: at(9, 30) },
-      // Overlaps the 12:00 feeding, so no gap is drawn between them.
+      // Overlaps the 12:00 feeding, so no gap is drawn between them;
+      // the next interval is measured from the later start.
       { start: at(12, 10), end: at(12, 40) },
       { start: at(15), end: at(15, 10) },
     ],
@@ -168,8 +170,8 @@ test('feeding gaps measure the break between one feeding ending and the next sta
   );
 
   assert.deepEqual(gaps, [
-    { from: at(9, 30), to: at(12), top: 570, height: 150 },
-    { from: at(12, 40), to: at(15), top: 760, height: 140 },
+    { from: at(9), to: at(12), top: 570, height: 150 },
+    { from: at(12, 10), to: at(15), top: 760, height: 140 },
   ]);
 });
 
@@ -189,8 +191,8 @@ test('a feeding gap crossing midnight keeps its full duration and is clipped to 
   );
 
   assert.deepEqual(gaps, [
-    { from: at(-1), to: at(3), top: 0, height: 180 },
-    { from: at(3, 30), to: at(26), top: 210, height: 1230 },
+    { from: at(-2), to: at(3), top: 0, height: 180 },
+    { from: at(3), to: at(26), top: 210, height: 1230 },
   ]);
 });
 
@@ -212,6 +214,13 @@ test('feedings without a real break between them, or with a single feeding, draw
       dayStart,
       60,
     ).map((gap) => [gap.from, gap.to]),
-    [[at(10), at(25)]],
+    [[at(9, 30) + 30_000, at(25)]],
   );
+});
+
+test('durations agree with the clock times shown, ignoring seconds', () => {
+  const at = (minutes, seconds = 0) => (minutes * 60 + seconds) * 1000;
+
+  assert.equal(clockDurationMs(at(600, 59), at(720, 1)), at(120));
+  assert.equal(clockDurationMs(at(600, 1), at(600, 59)), 0);
 });
