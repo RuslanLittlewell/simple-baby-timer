@@ -1,10 +1,11 @@
 import { SymbolView } from 'expo-symbols';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useNavigation } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { CalendarViewIcon } from '@/components/icons/calendar-view-icon';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
@@ -13,6 +14,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { getSessionsInRange, type ActivitySession, type SessionKind } from '@/lib/activity-store';
 import { selectActiveChildProAccess } from '@/lib/pro-access';
 import { loadChildHistoryRange, syncChildHistory } from '@/lib/sync';
+import { useCalendarViewStore } from '@/state/calendar-view-state';
 import { useAppStore, useT } from '@/state/app-state';
 import { usePersonalRegimeStore } from '@/state/personal-regime-state';
 
@@ -29,12 +31,15 @@ import {
   TimelineBlocks,
   type LiveBlock,
 } from './components/timeline-blocks';
+import { DayListView } from './components/day-list-view';
+import { FeedingGhostBlocks } from './components/feeding-ghost-blocks';
 import { TimelineGrid } from './components/timeline-grid';
 import { WeekView } from './components/week-view';
 import { ZoomBadge } from './components/zoom-badge';
 import { GUTTER, NOW_COLOR, SCROLL_BOTTOM_PAD, TIMELINE_Z_INDEX } from './constants';
 import { isSameDay, pad2, shiftDayMs, startOfWeek } from './helpers';
 import { timelineFocusTargetY } from './timeline-focus';
+import { useFeedingForecast } from './use-feeding-forecast';
 import { usePinchZoom } from './use-pinch-zoom';
 
 async function loadDaySessions(day: Date, childId?: string | null) {
@@ -43,7 +48,7 @@ async function loadDaySessions(day: Date, childId?: string | null) {
   const nearby = await getSessionsInRange(shiftDayMs(dayStart, -1), shiftDayMs(dayStart, 2), childId);
   return {
     sessions: nearby.filter((item) => item.start < dayEnd && item.end > dayStart),
-    nearbyFeedings: nearby.filter((item) => item.kind === 'feeding'),
+    nearby,
   };
 }
 
@@ -77,8 +82,11 @@ export default function CalendarScreen() {
   const t = useT();
   const openPaywall = useProPaywall();
   const [sessions, setSessions] = useState<ActivitySession[]>([]);
-  // Feedings of the shown day and its neighbours, so a break that crosses midnight is measured in full.
-  const [nearbyFeedings, setNearbyFeedings] = useState<ActivitySession[]>([]);
+  // The shown day and its neighbours, so what crosses midnight is measured in full.
+  const [nearby, setNearby] = useState<ActivitySession[]>([]);
+  const nearbyFeedings = useMemo(() => nearby.filter((item) => item.kind === 'feeding'), [nearby]);
+  const compact = useCalendarViewStore((state) => state.compact);
+  const toggleView = useCalendarViewStore((state) => state.toggle);
   const [statsVisible, setStatsVisible] = useState(false);
   const [entryToEdit, setEntryToEdit] = useState<ActivitySession | null>(null);
   const [manualMenuOpen, setManualMenuOpen] = useState(false);
@@ -138,7 +146,7 @@ export default function CalendarScreen() {
     loadDaySessions(shownDay, activeChildId).then((loaded) => {
       if (!alive) return;
       setSessions(loaded.sessions);
-      setNearbyFeedings(loaded.nearbyFeedings);
+      setNearby(loaded.nearby);
     });
     return () => {
       alive = false;
@@ -191,7 +199,7 @@ export default function CalendarScreen() {
   const refreshSessions = useCallback(async () => {
     const loaded = await loadDaySessions(shownDay, activeChildId);
     setSessions(loaded.sessions);
-    setNearbyFeedings(loaded.nearbyFeedings);
+    setNearby(loaded.nearby);
   }, [shownDay, activeChildId]);
 
   const openEntryEditor = useCallback((entry: ActivitySession) => setEntryToEdit(entry), []);
@@ -223,21 +231,48 @@ export default function CalendarScreen() {
     pendingScrollY,
   } = usePinchZoom();
 
+  /** Today, scrolled to the current time, with the week and month overlays closed. */
+  const focusToday = useCallback(() => {
+    const focusedToday = new Date();
+    todayRef.current = focusedToday;
+    pendingFocusAt.current = focusedToday.getTime();
+    pendingScrollY.current = null;
+    setToday(focusedToday);
+    setNow(focusedToday.getTime());
+    setShownDay(focusedToday);
+    setWeekStart(startOfWeek(focusedToday));
+    setMonthCursor(new Date(focusedToday.getFullYear(), focusedToday.getMonth(), 1));
+    setOverlay('none');
+    clearPinchOffset();
+    setFocusRequestVersion((version) => version + 1);
+  }, [clearPinchOffset, pendingScrollY]);
+
+  const shownDayRef = useRef(shownDay);
+  useEffect(() => {
+    shownDayRef.current = shownDay;
+  }, [shownDay]);
+
+  // Coming back from another tab keeps the day that was open; only today is
+  // scrolled on to the current time.
   useFocusEffect(
     useCallback(() => {
-      const focusedToday = new Date();
-      todayRef.current = focusedToday;
-      pendingFocusAt.current = focusedToday.getTime();
+      const viewingToday = isSameDay(shownDayRef.current, todayRef.current);
+      syncCurrentDate();
+      if (!viewingToday) return;
+      pendingFocusAt.current = Date.now();
       pendingScrollY.current = null;
-      setToday(focusedToday);
-      setNow(focusedToday.getTime());
-      setShownDay(focusedToday);
-      setWeekStart(startOfWeek(focusedToday));
-      setMonthCursor(new Date(focusedToday.getFullYear(), focusedToday.getMonth(), 1));
-      setOverlay('none');
-      clearPinchOffset();
       setFocusRequestVersion((version) => version + 1);
-    }, [clearPinchOffset, pendingScrollY]),
+    }, [syncCurrentDate, pendingScrollY]),
+  );
+
+  // Pressing the calendar tab while already on it returns to the current event.
+  const navigation = useNavigation();
+  useEffect(
+    () =>
+      navigation.addListener('tabPress' as never, () => {
+        if (navigation.isFocused()) focusToday();
+      }),
+    [navigation, focusToday],
   );
 
   const openWeek = () => {
@@ -344,6 +379,15 @@ export default function CalendarScreen() {
     return () => cancelAnimationFrame(frame);
   }, [focusRequestVersion, fulfillFocusRequest]);
 
+  const switchView = () => {
+    // The timeline mounts anew, so it has to be scrolled to the current time again.
+    if (compact && isToday) {
+      timelineReady.current = false;
+      pendingFocusAt.current = Date.now();
+    }
+    toggleView();
+  };
+
   const clampDayMin = (m: number) => Math.max(0, Math.min(24 * 60, m));
   
   
@@ -383,6 +427,9 @@ export default function CalendarScreen() {
     [nearbyFeedings, liveFeedingStart],
   );
 
+  const forecast = useFeedingForecast(activeChildId, liveFeedingStart, now, nearby);
+  const feedingForecast = proAccess ? forecast : [];
+
   const zoomLabel =
     gridStep === 60 ? `1 ${t('unit.hours')}` : `${gridStep} ${t('unit.minutes')}`;
 
@@ -401,11 +448,12 @@ export default function CalendarScreen() {
               const { y, height } = event.nativeEvent.layout;
               setHeaderBottom(y + height);
             }}>
+            <View style={styles.headerLeft}>
             <Pressable
               accessibilityLabel={t('calendar.week')}
               onPress={openWeek}
               hitSlop={12}
-              style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]}>
+              style={({ pressed }) => [styles.headerAction, pressed && styles.pressed]}>
               <SymbolView
                 name={{ ios: 'calendar', android: 'calendar_month' }}
                 size={22}
@@ -413,6 +461,14 @@ export default function CalendarScreen() {
                 tintColor={theme.text}
               />
             </Pressable>
+              <Pressable
+                accessibilityLabel={t(compact ? 'calendar.timelineView' : 'calendar.listView')}
+                onPress={switchView}
+                hitSlop={8}
+                style={({ pressed }) => [styles.headerAction, pressed && styles.pressed]}>
+                <CalendarViewIcon view={compact ? 'timeline' : 'list'} color={theme.text} />
+              </Pressable>
+            </View>
             <View style={styles.dateRow}>
               <Pressable
                 accessibilityLabel={t('editor.prevDay')}
@@ -469,76 +525,96 @@ export default function CalendarScreen() {
             </View>
           </View>
 
-          <GestureDetector gesture={pinchGesture}>
-            <ScrollView
-              ref={scrollRef}
-              style={styles.scroll}
-              contentContainerStyle={styles.scrollContent}
-              showsVerticalScrollIndicator={false}
-              scrollEnabled={!pinching}
-              scrollEventThrottle={16}
-              contentOffset={pinchOffset ?? undefined}
-              onScroll={(e) => {
-                scrollY.current = e.nativeEvent.contentOffset.y;
-              }}
-              onLayout={(e) => {
-                viewportHeight.current = e.nativeEvent.layout.height;
-                fulfillFocusRequest();
-              }}
-              onContentSizeChange={() => {
-                timelineReady.current = true;
-                if (pendingFocusAt.current != null) {
+          {compact ? (
+            <DayListView
+              key={`${dayStartMs}-${focusRequestVersion}`}
+              sessions={nearby}
+              live={liveBlocks}
+              dayStartMs={dayStartMs}
+              now={now}
+              onEdit={openEntryEditor}
+              t={t}
+            />
+          ) : (
+            <GestureDetector gesture={pinchGesture}>
+              <ScrollView
+                ref={scrollRef}
+                style={styles.scroll}
+                contentContainerStyle={styles.scrollContent}
+                showsVerticalScrollIndicator={false}
+                scrollEnabled={!pinching}
+                scrollEventThrottle={16}
+                contentOffset={pinchOffset ?? undefined}
+                onScroll={(e) => {
+                  scrollY.current = e.nativeEvent.contentOffset.y;
+                }}
+                onLayout={(e) => {
+                  viewportHeight.current = e.nativeEvent.layout.height;
                   fulfillFocusRequest();
-                  return;
-                }
-                const pending = pendingScrollY.current;
-                if (pending == null) return;
-                pendingScrollY.current = null;
-                scrollRef.current?.scrollTo({ y: pending, animated: false });
-              }}>
-              <View style={[styles.timeline, { height: totalHeight }]}>
-                <TimelineGrid
-                  hourHeight={hourHeight}
-                  step={gridStep}
-                  hourLineColor={theme.border}
-                  minorLineColor={theme.backgroundElement}
-                />
-
-                <LiveBlocks blocks={liveBlocks} t={t} />
-
-                <FeedingGaps
-                  feedings={feedingIntervals}
-                  hourHeight={hourHeight}
-                  dayStartMs={dayStartMs}
-                  t={t}
-                />
-
-                <TimelineBlocks
-                  sessions={sessions}
-                  hourHeight={hourHeight}
-                  dayStartMs={dayStartMs}
-                  onEdit={openEntryEditor}
-                  t={t}
-                />
-
-                {ghostVisible && regime && (
-                  <RegimeGhostBlocks
-                    regime={regime}
-                    progress={regimeDayProgress}
-                    shownDay={shownDay}
+                }}
+                onContentSizeChange={() => {
+                  timelineReady.current = true;
+                  if (pendingFocusAt.current != null) {
+                    fulfillFocusRequest();
+                    return;
+                  }
+                  const pending = pendingScrollY.current;
+                  if (pending == null) return;
+                  pendingScrollY.current = null;
+                  scrollRef.current?.scrollTo({ y: pending, animated: false });
+                }}>
+                <View style={[styles.timeline, { height: totalHeight }]}>
+                  <TimelineGrid
                     hourHeight={hourHeight}
+                    step={gridStep}
+                    hourLineColor={theme.border}
+                    minorLineColor={theme.backgroundElement}
+                  />
+
+                  <LiveBlocks blocks={liveBlocks} t={t} />
+
+                  <FeedingGaps
+                    feedings={feedingIntervals}
+                    hourHeight={hourHeight}
+                    dayStartMs={dayStartMs}
+                    t={t}
+                  />
+
+                  <TimelineBlocks
+                    sessions={sessions}
+                    hourHeight={hourHeight}
+                    dayStartMs={dayStartMs}
+                    onEdit={openEntryEditor}
+                    t={t}
+                  />
+
+                  {ghostVisible && regime && (
+                    <RegimeGhostBlocks
+                      regime={regime}
+                      progress={regimeDayProgress}
+                      shownDay={shownDay}
+                      hourHeight={hourHeight}
+                    />
+                  )}
+
+                  {ghostVisible && (
+                  <FeedingGhostBlocks
+                    feedings={feedingForecast}
+                    hourHeight={hourHeight}
+                    dayStartMs={dayStartMs}
                   />
                 )}
 
                 {isToday && (
-                  <View style={[styles.nowLine, { top: px(nowMinutes) }]} pointerEvents="none">
-                    <View style={styles.nowDot} />
-                    <View style={styles.nowBar} />
-                  </View>
-                )}
-              </View>
-            </ScrollView>
-          </GestureDetector>
+                    <View style={[styles.nowLine, { top: px(nowMinutes) }]} pointerEvents="none">
+                      <View style={styles.nowDot} />
+                      <View style={styles.nowBar} />
+                    </View>
+                  )}
+                </View>
+              </ScrollView>
+            </GestureDetector>
+          )}
 
           {sessions.length === 0 && liveBlocks.length === 0 && (
             <View style={styles.emptyOverlay} pointerEvents="none">
@@ -548,7 +624,7 @@ export default function CalendarScreen() {
             </View>
           )}
 
-          {regime && (
+          {(regime || feedingForecast.length > 0) && !compact && (
             <RegimeGhostToggle
               active={ghostVisible}
               accessibilityLabel={t('calendar.regimeGhost')}
@@ -556,7 +632,7 @@ export default function CalendarScreen() {
             />
           )}
 
-          <ZoomBadge label={zoomLabel} zoom={zoom} />
+          {!compact && <ZoomBadge label={zoomLabel} zoom={zoom} />}
 
           {dayStats}
 
@@ -634,12 +710,12 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.two,
     paddingBottom: Spacing.three,
   },
-  backBtn: {
+  headerLeft: {
     position: 'absolute',
     left: Spacing.four,
-    width: 34,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: Spacing.two,
   },
   headerActions: {
     position: 'absolute',

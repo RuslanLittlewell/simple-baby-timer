@@ -47,6 +47,9 @@ export const styles = StyleSheet.create({
     paddingLeft: Spacing.two,
     paddingRight: 0,
   },
+  eventDuration: {
+    marginLeft: Spacing.one,
+  },
   eventStripes: {
     ...StyleSheet.absoluteFill,
     borderRadius: 6,
@@ -78,9 +81,26 @@ export const styles = StyleSheet.create({
     fontWeight: '700',
     flexShrink: 0,
   },
-  blockTime: {
-    fontSize: 11,
+  timeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.one,
     marginTop: 1,
+  },
+  durationBadge: {
+    flexShrink: 0,
+    paddingHorizontal: 5,
+    borderRadius: 7,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  durationText: {
+    fontSize: 10,
+    lineHeight: 13,
+    fontWeight: '700',
+  },
+  blockTime: {
+    flexShrink: 1,
+    fontSize: 11,
     opacity: 0.85,
   },
   pressed: {

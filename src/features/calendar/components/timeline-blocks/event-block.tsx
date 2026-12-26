@@ -11,8 +11,13 @@ import {
   STRIPE_PITCH,
   STRIPE_SKEW,
 } from "../../constants";
-import { laneLeft, type Translate } from "../../helpers";
-import { eventBlockHeight, eventStripeCount } from "./helpers";
+import { formatDuration, laneLeft, type Translate } from "../../helpers";
+import { DurationBadge } from "./duration-badge";
+import {
+  clockDurationMs,
+  eventBlockHeight,
+  eventStripeCount,
+} from "./helpers";
 import { styles } from "./styles";
 import { type SessionLayout } from "./types";
 
@@ -84,6 +89,18 @@ export function EventBlock({
         ))}
       </View>
       <MaterialCommunityIcons name={meta.icon} size={17} color={iconColor} />
+      {isNightWaking && height >= 16 && (
+        <View style={styles.eventDuration}>
+          <DurationBadge
+            label={formatDuration(
+              clockDurationMs(session.start, session.end),
+              t("unit.hours"),
+              t("unit.minutes"),
+            )}
+            color={foregroundColor}
+          />
+        </View>
+      )}
     </Pressable>
   );
 }

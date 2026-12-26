@@ -147,7 +147,9 @@ export function DataSection() {
   const regimeHint = !regimeAvailable
     ? t("settings.recalculateRegimeLocked")
     : regime && computedAt
-      ? t("settings.recalculateRegimeReady", {
+      ? t(regime.basedOnDays
+          ? "settings.recalculateRegimeReady"
+          : "settings.recalculateRegimeByAge", {
           days: regime.basedOnDays,
           date: `${pad2(computedAt.getDate())}.${pad2(computedAt.getMonth() + 1)}`,
         })

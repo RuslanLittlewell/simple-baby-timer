@@ -4,9 +4,13 @@ import { Pressable } from "react-native";
 import { type ActivitySession } from "@/lib/activity-store";
 
 import { KIND_META, MIN_EVENT_HEIGHT } from "../../constants";
-import { fmtTime, laneLeft, type Translate } from "../../helpers";
+import { fmtTime, laneLeft, formatDuration, type Translate } from "../../helpers";
 import { BlockContent } from "./block-content";
-import { blockVisibility, durationBlockHeight } from "./helpers";
+import {
+  blockVisibility,
+  clockDurationMs,
+  durationBlockHeight,
+} from "./helpers";
 import { styles } from "./styles";
 import { type SessionLayout, type TimelineGradient } from "./types";
 
@@ -42,6 +46,12 @@ export function CompletedBlock({
       : undefined;
   const hasNotes = Boolean(session.notes?.trim());
 
+  const duration = formatDuration(
+    clockDurationMs(session.start, session.end),
+    t("unit.hours"),
+    t("unit.minutes"),
+  );
+
   return (
     <Pressable
       accessibilityLabel={t("editor.editLabel", {
@@ -68,6 +78,7 @@ export function CompletedBlock({
             proDetails={session.proDetails}
             hasNotes={hasNotes}
             color={color}
+            duration={duration}
             title={t(`kind.${session.kind}`)}
             detail={detail}
             time={

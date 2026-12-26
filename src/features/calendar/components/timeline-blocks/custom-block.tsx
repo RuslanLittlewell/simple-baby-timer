@@ -3,9 +3,13 @@ import { Pressable } from "react-native";
 import { type ActivitySession } from "@/lib/activity-store";
 
 import { KIND_META, MIN_EVENT_HEIGHT } from "../../constants";
-import { fmtDateTimeRange, laneLeft, type Translate } from "../../helpers";
+import { fmtDateTimeRange, laneLeft, formatDuration, type Translate } from "../../helpers";
 import { BlockContent } from "./block-content";
-import { blockVisibility, durationBlockHeight } from "./helpers";
+import {
+  blockVisibility,
+  clockDurationMs,
+  durationBlockHeight,
+} from "./helpers";
 import { styles } from "./styles";
 import { type SessionLayout } from "./types";
 
@@ -40,6 +44,12 @@ export function CustomBlock({
   // The whole span with its dates, even where the day cuts the block short.
   const span = fmtDateTimeRange(session.start, session.end);
 
+  const duration = formatDuration(
+    clockDurationMs(session.start, session.end),
+    t("unit.hours"),
+    t("unit.minutes"),
+  );
+
   return (
     <Pressable
       accessibilityLabel={t("editor.editLabel", { label: title })}
@@ -61,6 +71,7 @@ export function CustomBlock({
         <BlockContent
           icon={KIND_META.custom.icon}
           color={color}
+          duration={duration}
           title={title}
           time={showTime ? span : undefined}
         />

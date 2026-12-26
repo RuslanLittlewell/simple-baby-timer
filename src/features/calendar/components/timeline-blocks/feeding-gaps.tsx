@@ -7,7 +7,11 @@ import { useActivityColors } from "@/hooks/use-activity-colors";
 
 import { TIMELINE_Z_INDEX } from "../../constants";
 import { formatDuration, type Translate } from "../../helpers";
-import { feedingGaps, type FeedingInterval } from "./helpers";
+import {
+  clockDurationMs,
+  feedingGaps,
+  type FeedingInterval,
+} from "./helpers";
 
 // Wide enough for the longest localized duration.
 const GAP_WIDTH = 120;
@@ -51,7 +55,7 @@ export const FeedingGaps = memo(function FeedingGaps({
               ]}
             >
               <ThemedText numberOfLines={1} style={[styles.labelText, { color: fg.feed }]}>
-                {formatDuration(gap.to - gap.from, t("unit.hours"), t("unit.minutes"))}
+                {formatDuration(clockDurationMs(gap.from, gap.to), t("unit.hours"), t("unit.minutes"))}
               </ThemedText>
             </View>
           )}

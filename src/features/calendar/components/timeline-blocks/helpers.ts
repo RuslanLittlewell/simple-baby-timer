@@ -56,13 +56,21 @@ export function eventStripeCount(
   return Math.ceil((blockWidth + 2 * eventHeight) / stripePitch);
 }
 
+/**
+ * Length of a span as read off the clock: seconds are dropped from both ends,
+ * so it always agrees with the HH:MM times shown next to it.
+ */
+export function clockDurationMs(start: number, end: number): number {
+  return (Math.floor(end / 60_000) - Math.floor(start / 60_000)) * 60_000;
+}
+
 export interface FeedingInterval {
   start: number;
   end: number;
 }
 
 export interface FeedingGap {
-  /** When the earlier feeding ended. */
+  /** When the earlier feeding started. */
   from: number;
   /** When the next feeding started. */
   to: number;
@@ -71,9 +79,11 @@ export interface FeedingGap {
 }
 
 /**
- * Breaks between consecutive feedings, laid out for the shown day. A break is
- * measured in full even when one of its feedings belongs to a neighbouring day,
- * while its line is clipped to the part that falls inside the shown day.
+ * Intervals between consecutive feedings, laid out for the shown day. An
+ * interval is measured from start to start, the way the time since the last
+ * feeding is, and in full even when one of its feedings belongs to a
+ * neighbouring day. Its line only covers the free space between the two blocks,
+ * clipped to the shown day.
  */
 export function feedingGaps(
   feedings: FeedingInterval[],
@@ -82,6 +92,7 @@ export function feedingGaps(
 ): FeedingGap[] {
   const ordered = [...feedings].sort((a, b) => a.start - b.start);
   const gaps: FeedingGap[] = [];
+  let previousStart = 0;
   let previousEnd: number | null = null;
 
   for (const feeding of ordered) {
@@ -89,13 +100,14 @@ export function feedingGaps(
       const layout = sessionLayout(previousEnd, feeding.start, dayStartMs, hourHeight);
       if (layout) {
         gaps.push({
-          from: previousEnd,
+          from: previousStart,
           to: feeding.start,
           top: layout.top,
           height: layout.spanHeight,
         });
       }
     }
+    previousStart = feeding.start;
     previousEnd = Math.max(previousEnd ?? feeding.end, feeding.end);
   }
   return gaps;

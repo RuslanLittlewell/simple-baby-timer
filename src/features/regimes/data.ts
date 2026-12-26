@@ -339,15 +339,15 @@ export const REGIMES: RegimeAge[] = [
           },
           {
             "time": "regime.3.variant.0.step.1.time",
-            "startMin": 540,
-            "endMin": 615,
+            "startMin": 550,
+            "endMin": 620,
             "action": "regime.3.variant.0.step.1.action",
             "note": "regime.3.variant.0.step.1.note",
             "kind": "sleep"
           },
           {
             "time": "regime.3.variant.0.step.2.time",
-            "startMin": 615,
+            "startMin": 620,
             "endMin": null,
             "action": "regime.3.variant.0.step.2.action",
             "note": "regime.3.variant.0.step.2.note",
@@ -363,15 +363,15 @@ export const REGIMES: RegimeAge[] = [
           },
           {
             "time": "regime.3.variant.0.step.4.time",
-            "startMin": 750,
-            "endMin": 840,
+            "startMin": 755,
+            "endMin": 830,
             "action": "regime.3.variant.0.step.4.action",
             "note": "regime.3.variant.0.step.4.note",
             "kind": "sleep"
           },
           {
             "time": "regime.3.variant.0.step.5.time",
-            "startMin": 840,
+            "startMin": 830,
             "endMin": null,
             "action": "regime.3.variant.0.step.5.action",
             "note": "regime.3.variant.0.step.5.note",
@@ -379,16 +379,16 @@ export const REGIMES: RegimeAge[] = [
           },
           {
             "time": "regime.3.variant.0.step.6.time",
-            "startMin": 990,
-            "endMin": 1020,
+            "startMin": 970,
+            "endMin": 1010,
             "action": "regime.3.variant.0.step.6.action",
             "note": "regime.3.variant.0.step.6.note",
             "kind": "sleep"
           },
           {
             "time": "regime.3.variant.0.step.7.time",
-            "startMin": 1020,
-            "endMin": 1050,
+            "startMin": 1010,
+            "endMin": 1040,
             "action": "regime.3.variant.0.step.7.action",
             "note": "regime.3.variant.0.step.7.note",
             "kind": "meal"
@@ -412,6 +412,107 @@ export const REGIMES: RegimeAge[] = [
           {
             "time": "regime.3.variant.0.step.10.time",
             "startMin": 1170,
+            "endMin": 1200,
+            "action": "regime.3.variant.0.step.10.action",
+            "note": "regime.3.variant.0.step.10.note",
+            "kind": "sleep"
+          }
+        ]
+      },
+      {
+        "name": "regime.2.variant.0.name",
+        "steps": [
+          {
+            "time": "regime.3.variant.1.step.0.time",
+            "startMin": 420,
+            "endMin": null,
+            "action": "regime.3.variant.0.step.0.action",
+            "note": "regime.3.variant.0.step.0.note",
+            "kind": "milk"
+          },
+          {
+            "time": "regime.3.variant.1.step.1.time",
+            "startMin": 530,
+            "endMin": 590,
+            "action": "regime.3.variant.0.step.1.action",
+            "note": "regime.3.variant.0.step.1.note",
+            "kind": "sleep"
+          },
+          {
+            "time": "regime.3.variant.1.step.2.time",
+            "startMin": 590,
+            "endMin": null,
+            "action": "regime.3.variant.0.step.2.action",
+            "note": "regime.3.variant.0.step.2.note",
+            "kind": "milk"
+          },
+          {
+            "time": "regime.3.variant.1.step.3.time",
+            "startMin": 660,
+            "endMin": null,
+            "action": "regime.3.variant.0.step.3.action",
+            "note": "regime.3.variant.0.step.3.note",
+            "kind": "meal"
+          },
+          {
+            "time": "regime.3.variant.1.step.4.time",
+            "startMin": 705,
+            "endMin": 765,
+            "action": "regime.3.variant.0.step.4.action",
+            "note": "regime.3.variant.0.step.4.note",
+            "kind": "sleep"
+          },
+          {
+            "time": "regime.3.variant.1.step.5.time",
+            "startMin": 765,
+            "endMin": null,
+            "action": "regime.3.variant.0.step.5.action",
+            "note": "regime.3.variant.0.step.5.note",
+            "kind": "milk"
+          },
+          {
+            "time": "regime.3.variant.1.step.6.time",
+            "startMin": 880,
+            "endMin": 925,
+            "action": "regime.2.variant.0.step.5.action",
+            "note": "regime.2.variant.0.step.5.note",
+            "kind": "sleep"
+          },
+          {
+            "time": "regime.3.variant.1.step.7.time",
+            "startMin": 925,
+            "endMin": null,
+            "action": "regime.3.variant.0.step.7.action",
+            "note": "regime.3.variant.0.step.7.note",
+            "kind": "meal"
+          },
+          {
+            "time": "regime.3.variant.1.step.8.time",
+            "startMin": 1035,
+            "endMin": 1065,
+            "action": "regime.2.variant.0.step.7.action",
+            "note": "regime.2.variant.0.step.7.note",
+            "kind": "sleep"
+          },
+          {
+            "time": "regime.3.variant.1.step.9.time",
+            "startMin": 1110,
+            "endMin": null,
+            "action": "regime.3.variant.0.step.8.action",
+            "note": "regime.3.variant.0.step.8.note",
+            "kind": "ritual"
+          },
+          {
+            "time": "regime.3.variant.1.step.10.time",
+            "startMin": 1155,
+            "endMin": null,
+            "action": "regime.3.variant.0.step.9.action",
+            "note": "regime.3.variant.0.step.9.note",
+            "kind": "milk"
+          },
+          {
+            "time": "regime.3.variant.1.step.11.time",
+            "startMin": 1185,
             "endMin": 1200,
             "action": "regime.3.variant.0.step.10.action",
             "note": "regime.3.variant.0.step.10.note",
@@ -456,15 +557,15 @@ export const REGIMES: RegimeAge[] = [
           },
           {
             "time": "regime.4.variant.0.step.2.time",
-            "startMin": 570,
-            "endMin": 645,
+            "startMin": 600,
+            "endMin": 675,
             "action": "regime.4.variant.0.step.2.action",
             "note": "regime.4.variant.0.step.2.note",
             "kind": "sleep"
           },
           {
             "time": "regime.4.variant.0.step.3.time",
-            "startMin": 660,
+            "startMin": 675,
             "endMin": null,
             "action": "regime.4.variant.0.step.3.action",
             "note": "regime.4.variant.0.step.3.note",
@@ -480,16 +581,16 @@ export const REGIMES: RegimeAge[] = [
           },
           {
             "time": "regime.4.variant.0.step.5.time",
-            "startMin": 840,
-            "endMin": 930,
+            "startMin": 870,
+            "endMin": 945,
             "action": "regime.4.variant.0.step.5.action",
             "note": "regime.4.variant.0.step.5.note",
             "kind": "sleep"
           },
           {
             "time": "regime.4.variant.0.step.6.time",
-            "startMin": 930,
-            "endMin": 960,
+            "startMin": 945,
+            "endMin": 975,
             "action": "regime.4.variant.0.step.6.action",
             "note": "regime.4.variant.0.step.6.note",
             "kind": "milk"
@@ -542,32 +643,32 @@ export const REGIMES: RegimeAge[] = [
           },
           {
             "time": "regime.4.variant.1.step.1.time",
-            "startMin": 540,
-            "endMin": 585,
+            "startMin": 570,
+            "endMin": 630,
             "action": "regime.4.variant.1.step.1.action",
             "note": "regime.4.variant.1.step.1.note",
             "kind": "sleep"
           },
           {
             "time": "regime.4.variant.1.step.2.time",
-            "startMin": 735,
-            "endMin": 795,
+            "startMin": 790,
+            "endMin": 860,
             "action": "regime.4.variant.1.step.2.action",
             "note": "regime.4.variant.1.step.2.note",
             "kind": "sleep"
           },
           {
             "time": "regime.4.variant.1.step.3.time",
-            "startMin": 960,
-            "endMin": 990,
+            "startMin": 1020,
+            "endMin": 1050,
             "action": "regime.4.variant.1.step.3.action",
             "note": "regime.4.variant.1.step.3.note",
             "kind": "sleep"
           },
           {
             "time": "regime.4.variant.1.step.4.time",
-            "startMin": 1170,
-            "endMin": 1200,
+            "startMin": 1200,
+            "endMin": 1215,
             "action": "regime.4.variant.1.step.4.action",
             "note": "regime.4.variant.1.step.4.note",
             "kind": "sleep"
@@ -612,15 +713,15 @@ export const REGIMES: RegimeAge[] = [
           },
           {
             "time": "regime.5.variant.0.step.2.time",
-            "startMin": 570,
-            "endMin": 645,
+            "startMin": 630,
+            "endMin": 705,
             "action": "regime.5.variant.0.step.2.action",
             "note": "regime.5.variant.0.step.2.note",
             "kind": "sleep"
           },
           {
             "time": "regime.5.variant.0.step.3.time",
-            "startMin": 660,
+            "startMin": 705,
             "endMin": null,
             "action": "regime.5.variant.0.step.3.action",
             "note": "regime.5.variant.0.step.3.note",
@@ -636,15 +737,15 @@ export const REGIMES: RegimeAge[] = [
           },
           {
             "time": "regime.5.variant.0.step.5.time",
-            "startMin": 855,
-            "endMin": 930,
+            "startMin": 915,
+            "endMin": 990,
             "action": "regime.5.variant.0.step.5.action",
             "note": "regime.5.variant.0.step.5.note",
             "kind": "sleep"
           },
           {
             "time": "regime.5.variant.0.step.6.time",
-            "startMin": 930,
+            "startMin": 990,
             "endMin": null,
             "action": "regime.5.variant.0.step.6.action",
             "note": "regime.5.variant.0.step.6.note",
@@ -676,8 +777,8 @@ export const REGIMES: RegimeAge[] = [
           },
           {
             "time": "regime.5.variant.0.step.10.time",
-            "startMin": 1185,
-            "endMin": 1200,
+            "startMin": 1200,
+            "endMin": 1215,
             "action": "regime.5.variant.0.step.10.action",
             "note": "regime.5.variant.0.step.10.note",
             "kind": "sleep"
@@ -721,20 +822,20 @@ export const REGIMES: RegimeAge[] = [
             "kind": "meal"
           },
           {
-            "time": "regime.6.variant.0.step.2.time",
-            "startMin": 585,
-            "endMin": 630,
-            "action": "regime.6.variant.0.step.2.action",
-            "note": "regime.6.variant.0.step.2.note",
-            "kind": "sleep"
-          },
-          {
             "time": "regime.6.variant.0.step.3.time",
-            "startMin": 660,
+            "startMin": 570,
             "endMin": null,
             "action": "regime.6.variant.0.step.3.action",
             "note": "regime.6.variant.0.step.3.note",
             "kind": "meal"
+          },
+          {
+            "time": "regime.6.variant.0.step.2.time",
+            "startMin": 630,
+            "endMin": 675,
+            "action": "regime.6.variant.0.step.2.action",
+            "note": "regime.6.variant.0.step.2.note",
+            "kind": "sleep"
           },
           {
             "time": "regime.6.variant.0.step.4.time",
@@ -746,8 +847,8 @@ export const REGIMES: RegimeAge[] = [
           },
           {
             "time": "regime.6.variant.0.step.5.time",
-            "startMin": 870,
-            "endMin": 930,
+            "startMin": 885,
+            "endMin": 945,
             "action": "regime.6.variant.0.step.5.action",
             "note": "regime.6.variant.0.step.5.note",
             "kind": "sleep"

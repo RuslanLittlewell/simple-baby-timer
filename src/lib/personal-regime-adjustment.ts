@@ -167,6 +167,13 @@ function remainingRhythm(rhythm: RegimeRhythm, napsTaken: number, napCount: numb
   return { wakeWindows, napDurations };
 }
 
+/** A bent wake window never leaves the range the child's age allows. */
+function withinRange(regime: PersonalRegime, window: number): number {
+  if (!regime.wakeWindowRange) return window;
+  const [shortest, longest] = regime.wakeWindowRange;
+  return Math.min(longest, Math.max(shortest, window));
+}
+
 /**
  * The rest of the day from a wake-up. The wake window the child is in keeps
  * its usual length - an early riser gets tired early, not late. The windows
@@ -197,7 +204,7 @@ function restOfDay(
       ),
     );
     const bent: RegimeRhythm = {
-      wakeWindows: [current, ...later.map((window) => window * stretch)],
+      wakeWindows: [current, ...later.map((window) => withinRange(regime, window * stretch))],
       napDurations: rest.napDurations,
     };
     return chainNaps(fromMin, bent, 1, regime);
